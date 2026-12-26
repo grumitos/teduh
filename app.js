@@ -1196,7 +1196,22 @@ window.addEventListener("popstate", () => {
   if (document.body.dataset.view === "reader") closeReaderToLibrary(true);
 });
 
-window.addEventListener("keydown", e => { if (e.key === "Escape") closeTopmostOverlay(); });
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeTopmostOverlay(); return; }
+  if (e.target.closest("input, textarea")) return;
+  if (document.body.dataset.view !== "reader") return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && activeViewMode === "liquid") {
+    e.preventDefault();
+    setHudOpen(true);
+    $("search-bar").classList.add("open");
+    $("search-input").focus();
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === "f") updatePref("focusMode", !prefs.focusMode, false);
+    else if (k === "s") { if ($("settings-sheet").classList.contains("open")) closeAllOverlays(); else openSettings(); }
+    else if (k === "o") { if ($("outline-drawer").classList.contains("open")) closeAllOverlays(); else openOutline(); }
+  }
+});
 
 function updateModeChip() {
   const show = !!(activeRecord && activeRecord.hasBlob);

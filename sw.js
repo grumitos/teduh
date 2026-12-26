@@ -1,4 +1,4 @@
-const CACHE_NAME = "teduh-v19";
+const CACHE_NAME = "teduh-v20";
 const CORE_ASSETS = [
   "./",
   "./styles.css",

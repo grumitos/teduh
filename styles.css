@@ -669,3 +669,38 @@ body.hud-open #selection-bar { top: calc(var(--sat) + 68px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Desktop & Tablet Responsive Material 3 Layout */
+@media (hover: hover) {
+  .book-card:hover { background: var(--md-sys-color-surface-container-high); }
+  .resume-card:hover { background: var(--md-sys-color-surface-container-highest); }
+  .toc-item:hover:not(.active) { background: var(--md-sys-state-hover); }
+  .m3-chip:hover:not(.tonal):not(.selected) { background: var(--md-sys-state-hover); }
+  .m3-fab:hover { filter: brightness(1.06); }
+  .book-menu-btn:hover { opacity: 1; background: var(--md-sys-state-hover); }
+}
+
+@media (min-width: 680px) {
+  .drawer-body, .sheet-scroll { scrollbar-width: thin; scrollbar-color: var(--md-sys-color-outline-variant) transparent; }
+  #library-view { max-width: 920px; padding: 20px 28px 104px; }
+  .books-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; }
+  .m3-fab { right: max(24px, calc((100vw - 920px) / 2 + 28px)); bottom: 24px; }
+  #hud-top { padding-inline: max(16px, calc((100vw - 760px) / 2)); }
+  #hud-bottom { padding-inline: max(20px, calc((100vw - 760px) / 2)); }
+  #search-bar { padding-inline: max(16px, calc((100vw - 760px) / 2)); }
+  #page-pill { right: max(20px, calc((100vw - 820px) / 2)); }
+  #settings-sheet { max-width: 520px; margin: 0 auto; }
+}
+
+@media (min-width: 920px) {
+  /* M3 Modal Side Sheet on desktop so the reading column stays visible alongside Settings */
+  #settings-sheet {
+    left: auto; right: 16px; top: 16px; bottom: 16px;
+    width: 396px; max-width: calc(100vw - 32px); max-height: none; margin: 0;
+    border-radius: 28px; padding-bottom: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+  #settings-sheet.open { transform: translateX(0); }
+  .sheet-drag-zone { cursor: default; padding-top: 16px; }
+  .sheet-handle { display: none; }
+}
