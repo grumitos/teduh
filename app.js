@@ -617,14 +617,14 @@ async function seedStarterBookIfFirstRun() {
         });
       }
       localStorage.setItem("teduh_seeded_v1", "1");
-      localStorage.setItem("teduh_starter_cov_v3", "1");
+      localStorage.setItem("teduh_starter_cov_v4", "1");
       return;
     }
     // Refresh demo cover once to hi-res Spanish edition cover for existing installations
-    if (!localStorage.getItem("teduh_starter_cov_v3")) {
+    if (!localStorage.getItem("teduh_starter_cov_v4")) {
       const rec = await dbGetBook("starter-hechizo");
       if (rec) {
-        const resp = await fetch("./book_data.json");
+        const resp = await fetch("./book_data.json", { cache: "no-cache" });
         if (resp.ok) {
           const data = await resp.json();
           const hiCov = (data.blocks || []).find(b => b.type === "cover")?.img || "";
@@ -636,7 +636,7 @@ async function seedStarterBookIfFirstRun() {
           }
         }
       }
-      localStorage.setItem("teduh_starter_cov_v3", "1");
+      localStorage.setItem("teduh_starter_cov_v4", "1");
     }
   } catch {}
 }
@@ -1931,8 +1931,22 @@ function showToast(msg, actionLabel, onAction) {
   toastTimer = setTimeout(() => $("toast").classList.remove("show"), actionLabel ? 4200 : 2200);
 }
 
-/* ================= PWA & BOOT ================= */
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+/* ================= PWA & BOOT (AUTO-UPDATE ON NEW SW + NO STALE CACHE) ================= */
+if ("serviceWorker" in navigator) {
+  let swReg = null, hadController = !!navigator.serviceWorker.controller, swReloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController && !swReloading) { swReloading = true; location.reload(); }
+    hadController = true;
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then(reg => { swReg = reg; reg.update().catch(() => {}); })
+      .catch(() => {});
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && swReg) swReg.update().catch(() => {});
+  });
+}
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; $("btn-install-pwa").classList.remove("hidden"); });
 $("btn-install-pwa").addEventListener("click", async () => {
   if (!deferredInstallPrompt) return;

@@ -226,7 +226,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--reader-bg); color: var(--md-sys-color-on-surface); font-size: 16px; overscroll-behavior-y: none; }
+html { background: var(--reader-bg); color: var(--md-sys-color-on-surface); font-size: 16px; }
 body {
   margin: 0; background: var(--reader-bg); color: var(--md-sys-color-on-surface);
   font-family: "Roboto", system-ui, -apple-system, sans-serif;
@@ -234,6 +234,7 @@ body {
   min-height: 100dvh; transition: background-color 0.2s ease, color 0.2s ease;
 }
 body[data-view="library"] { background: var(--md-sys-color-surface); }
+body[data-view="reader"] { overscroll-behavior-y: none; }
 body[data-view="library"] #reader-view, body[data-view="reader"] #library-view, .hidden { display: none !important; }
 html.scroll-locked, body.scroll-locked { overflow: hidden; overscroll-behavior: none; }
 
