@@ -710,15 +710,15 @@ body.hud-open.autoscroll-open #toast { bottom: calc(var(--sab) + 166px); }
 .dialog-list button.danger svg { stroke: var(--md-sys-color-error); }
 
 #selection-bar {
-  position: fixed; top: calc(var(--sat) + 14px); left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 490;
+  position: fixed; top: 0; left: 0; transform: translateY(4px) scale(0.98); z-index: 520;
   background: var(--md-sys-color-surface-container-high); border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 9999px; padding: 4px 6px; display: flex; gap: 2px; box-shadow: var(--md-elev-3);
-  opacity: 0; pointer-events: none; transition: opacity var(--md-dur-fast) var(--md-ease), transform var(--md-dur-fast) var(--md-ease), top var(--md-dur-med) var(--md-ease);
+  max-width: calc(100vw - 24px);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--md-dur-fast) var(--md-ease), transform var(--md-dur-fast) var(--md-ease), visibility var(--md-dur-fast) var(--md-ease);
 }
-body.hud-open #selection-bar { top: calc(var(--sat) + 68px); }
-body.hud-open:has(#search-bar.open) #selection-bar { top: calc(var(--sat) + 124px); }
-#selection-bar.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
-#selection-bar button { border: none; background: transparent; color: var(--md-sys-color-on-surface); padding: 8px 14px; border-radius: 9999px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+#selection-bar.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+#selection-bar button { border: none; background: transparent; color: var(--md-sys-color-on-surface); padding: 8px 14px; border-radius: 9999px; font-family: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 #selection-bar button:active { background: var(--md-sys-state-pressed); }
 
 #pdf-loader {

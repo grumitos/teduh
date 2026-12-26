@@ -1966,6 +1966,10 @@ window.addEventListener("scroll", () => {
   requestAnimationFrame(() => {
     scrollRaf = false;
     updateReadingTelemetry(true);
+    if ($("selection-bar").classList.contains("show") && !positionSelectionBar()) {
+      $("selection-bar").classList.remove("show");
+      syncInertStates();
+    }
     if (activeViewMode === "original" && (window.visualViewport?.scale || 1) > 1.18) scheduleOrigTileRefresh(160);
     if (!isReflowing && !document.body.classList.contains("scroll-locked") && hudOpen && !$("search-bar").classList.contains("open")) {
       const thresh = hudAutoHideTimer ? 36 : 120;
@@ -2002,8 +2006,8 @@ function peekHudOnOpen(ms = 2400) {
 
 // Desktop-only subtle edge hover (top/bottom 44px) reveals HUD and glides away when cursor returns to reading area
 window.addEventListener("pointermove", e => {
-  if (e.pointerType !== "mouse" || document.body.dataset.view !== "reader" || document.body.classList.contains("scroll-locked")) return;
-  if ($("search-bar").classList.contains("open")) return;
+  if (e.pointerType !== "mouse" || e.buttons || document.body.dataset.view !== "reader" || document.body.classList.contains("scroll-locked")) return;
+  if ($("search-bar").classList.contains("open") || $("selection-bar").classList.contains("show")) return;
   const nearEdge = e.clientY <= 44 || e.clientY >= window.innerHeight - 44;
   const overHud = !!(e.target instanceof Element && e.target.closest("#hud-top, #hud-bottom"));
   if (nearEdge && !hudOpen) {
@@ -2192,26 +2196,79 @@ async function addBookmark(customSnippet) {
 $("btn-bookmark").addEventListener("click", () => addBookmark());
 
 let selTimer = null;
+function positionSelectionBar() {
+  const bar = $("selection-bar");
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) return false;
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) return false;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (rect.bottom < 0 || rect.top > vh) return false;
+
+  // Measure single-row natural width without right-edge shrink-wrapping
+  bar.style.left = "0px";
+  const barW = bar.offsetWidth || 260;
+  const barH = bar.offsetHeight || 42;
+  const pad = 12;
+
+  const isTouch = window.matchMedia("(pointer: coarse)").matches;
+  const hudTopBound = hudOpen
+    ? ($("search-bar").classList.contains("open") ? $("search-bar").getBoundingClientRect().bottom : $("hud-top").getBoundingClientRect().bottom) + 8
+    : pad;
+  const hudBottomBound = hudOpen
+    ? $("hud-bottom").getBoundingClientRect().top - 8
+    : vh - pad;
+
+  const minTop = Math.max(pad, hudTopBound);
+  const maxTop = Math.max(minTop, hudBottomBound - barH);
+
+  let top;
+  if (isTouch) {
+    // Mobile: anchor cleanly below selection handles so it never collides with the native OS copy menu above
+    const below = rect.bottom + 34;
+    top = (below + barH <= hudBottomBound) ? below : Math.max(minTop, rect.top - barH - 56);
+  } else {
+    // Desktop: float naturally above the selection, flipping below only if near the top edge
+    const above = rect.top - barH - 10;
+    top = (above >= minTop) ? above : Math.min(maxTop, rect.bottom + 10);
+  }
+  top = Math.max(minTop, Math.min(maxTop, top));
+
+  const left = Math.max(pad, Math.min(vw - barW - pad, rect.left + rect.width / 2 - barW / 2));
+  bar.style.left = `${Math.round(left)}px`;
+  bar.style.top = `${Math.round(top)}px`;
+  return true;
+}
+
+function updateSelectionBar() {
+  const sel = window.getSelection();
+  const txt = sel?.toString().trim() || "";
+  const ok = document.body.dataset.view === "reader" && !document.body.classList.contains("scroll-locked") &&
+    txt.length >= 2 && $("reader-wrap").contains(sel.anchorNode);
+  if (ok) {
+    const lookupBtn = $("sel-lookup");
+    const showLookup = navigator.onLine && txt.length <= 240;
+    lookupBtn.classList.toggle("hidden", !showLookup);
+    if (showLookup) {
+      const singleWord = !/\s/.test(txt) && txt.length <= 32;
+      lookupBtn.textContent = t(singleWord ? "selDefine" : "selTranslate");
+    }
+  }
+  const visible = ok && positionSelectionBar();
+  $("selection-bar").classList.toggle("show", visible);
+  syncInertStates();
+}
+
 document.addEventListener("selectionchange", () => {
   clearTimeout(selTimer);
-  selTimer = setTimeout(() => {
-    const sel = window.getSelection();
-    const txt = sel?.toString().trim() || "";
-    const ok = document.body.dataset.view === "reader" && !document.body.classList.contains("scroll-locked") &&
-      txt.length >= 2 && $("reader-wrap").contains(sel.anchorNode);
-    if (ok) {
-      const lookupBtn = $("sel-lookup");
-      const showLookup = navigator.onLine && txt.length <= 240;
-      lookupBtn.classList.toggle("hidden", !showLookup);
-      if (showLookup) {
-        const singleWord = !/\s/.test(txt) && txt.length <= 32;
-        lookupBtn.textContent = t(singleWord ? "selDefine" : "selTranslate");
-      }
-    }
-    $("selection-bar").classList.toggle("show", ok);
-    syncInertStates();
-  }, 150);
+  selTimer = setTimeout(updateSelectionBar, 150);
 });
+window.addEventListener("resize", () => {
+  if ($("selection-bar").classList.contains("show")) positionSelectionBar();
+}, { passive: true });
+$("selection-bar").addEventListener("mousedown", e => e.preventDefault());
 
 $("sel-lookup").addEventListener("click", () => {
   const txt = window.getSelection().toString().trim();
