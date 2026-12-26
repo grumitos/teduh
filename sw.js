@@ -1,4 +1,4 @@
-const CACHE_NAME = "teduh-v27";
+const CACHE_NAME = "teduh-v28";
 const FONT_CACHE = "teduh-fonts-v1";
 const CORE_ASSETS = [
   "./",
