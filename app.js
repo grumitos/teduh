@@ -208,7 +208,7 @@ let prefs = (() => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage
 const savePrefs = () => { try { localStorage.setItem("teduh_prefs_v1", JSON.stringify(prefs)); } catch {} };
 const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; return typeof v === "function" ? v(...args) : (v ?? key); };
 
-let libraryBooks = [], activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
+let libraryBooks = [], libraryLoaded = false, activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
 let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
 let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
 let hudOpen = false, hudOpenedAtY = 0, hudAutoHideTimer = null, pillTimer = null, toastTimer = null, undoScrollY = null;
@@ -261,7 +261,7 @@ function applyLanguage() {
     $("original-wrap").querySelectorAll(".orig-page-loading").forEach(el => { el.textContent = t("pageShort", +el.closest(".orig-page-slot")?.dataset.page || 1); });
   }
 
-  if (document.body.dataset.view === "library") renderLibrary();
+  if (document.body.dataset.view === "library" && libraryLoaded) renderLibrary();
   else if (activeRecord) { updateReadingTelemetry(false); updateModeChip(); }
   if ($("settings-sheet").classList.contains("open")) updateSettingsPreview();
 }
@@ -643,7 +643,16 @@ async function seedStarterBookIfFirstRun() {
 
 async function refreshLibrary() {
   libraryBooks = (await dbGetAllBooks()).sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
+  libraryLoaded = true;
   renderLibrary();
+}
+
+function animateViewEnter(el) {
+  if (!el) return;
+  el.classList.remove("view-enter");
+  void el.offsetWidth;
+  el.classList.add("view-enter");
+  el.addEventListener("animationend", () => el.classList.remove("view-enter"), { once: true });
 }
 
 function bookReadPct(b) {
@@ -726,8 +735,17 @@ $("books-grid").addEventListener("click", e => {
 
 function showDialog(html, onReady) {
   pushOverlayHistoryIfLibrary();
-  $("modal-card").innerHTML = html;
-  $("modal-overlay").classList.add("open");
+  const overlay = $("modal-overlay"), card = $("modal-card");
+  const alreadyOpen = overlay.classList.contains("open");
+  card.innerHTML = html;
+  if (alreadyOpen) {
+    card.classList.remove("swap");
+    void card.offsetWidth;
+    card.classList.add("swap");
+  } else {
+    card.classList.remove("swap");
+    overlay.classList.add("open");
+  }
   syncBodyLock();
   if (onReady) onReady();
 }
@@ -822,7 +840,13 @@ function openBookMenuModal(bookId) {
       </div>
     `, () => {
       $("del-cancel").onclick = closeModal;
-      $("del-confirm").onclick = async () => { await dbDeleteBook(rec.id); closeModal(); await refreshLibrary(); };
+      $("del-confirm").onclick = async () => {
+        closeModal();
+        const nodes = document.querySelectorAll(`[data-book-id="${CSS.escape(rec.id)}"]`);
+        nodes.forEach(n => n.classList.add("is-removing"));
+        await Promise.all([dbDeleteBook(rec.id), new Promise(r => setTimeout(r, 200))]);
+        await refreshLibrary();
+      };
     });
   });
 }
@@ -1094,6 +1118,7 @@ async function openBookFromLibrary(bookId) {
   $("scrub-total").textContent = rec.totalPages;
   updateModeChip();
   await mountActiveReadingMode();
+  animateViewEnter(activeViewMode === "original" ? $("original-wrap") : $("reader-wrap"));
   startReadingSessionClock();
   requestAnimationFrame(() => requestAnimationFrame(() => { if (document.body.dataset.view === "reader") peekHudOnOpen(); }));
 }
@@ -1113,6 +1138,8 @@ async function closeReaderToLibrary(fromPopState = false) {
   activeRecord = null;
   if (!fromPopState && history.state?.view === "reader") history.back();
   await refreshLibrary();
+  animateViewEnter($("resume-container"));
+  animateViewEnter($("books-grid"));
 }
 
 $("btn-back-lib").addEventListener("click", () => closeReaderToLibrary(false));
