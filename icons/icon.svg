@@ -12,8 +12,8 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="#16181F"/>
-  <path d="M120 172 Q120 156 136 156 C184 156 226 166 253 190 L253 342 C226 320 184 311 136 312 Q120 312 120 296 Z" fill="url(#rosePage)"/>
-  <path d="M392 172 Q392 156 376 156 C328 156 286 166 259 190 L259 342 C286 320 328 311 376 312 Q392 312 392 296 Z" fill="url(#serenityPage)"/>
-  <path d="M128 331 C178 329 222 337 251 356" fill="none" stroke="#F7CAC9" stroke-width="8" stroke-linecap="round" opacity="0.48"/>
-  <path d="M384 331 C334 329 290 337 261 356" fill="none" stroke="#92A8D1" stroke-width="8" stroke-linecap="round" opacity="0.48"/>
+  <path d="M120 183 Q120 167 136 167 C184 167 226 177 253 201 L253 353 C226 331 184 322 136 323 Q120 323 120 307 Z" fill="url(#rosePage)"/>
+  <path d="M392 183 Q392 167 376 167 C328 167 286 177 259 201 L259 353 C286 331 328 322 376 323 Q392 323 392 307 Z" fill="url(#serenityPage)"/>
+  <path d="M128 342 C178 340 222 348 251 367" fill="none" stroke="#F7CAC9" stroke-width="8" stroke-linecap="round" opacity="0.48"/>
+  <path d="M384 342 C334 340 290 348 261 367" fill="none" stroke="#92A8D1" stroke-width="8" stroke-linecap="round" opacity="0.48"/>
 </svg>

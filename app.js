@@ -19,7 +19,7 @@ const I18N = {
     ariaBack: "Volver", ariaSearch: "Buscar", ariaFullscreen: "Pantalla completa",
     ariaPrev: "Anterior", ariaNext: "Siguiente", ariaAutoScroll: "Desplazamiento automático", ariaOptions: "Opciones",
     ariaPause: "Pausar", ariaResume: "Reanudar", ariaSlower: "Más lento", ariaFaster: "Más rápido",
-    secDisplay: "Pantalla y contraste", secTypography: "Tipografía y diseño", secGeneral: "General",
+    secDisplay: "Lectura", secTypography: "Confort visual y diseño", secGeneral: "General",
     colorMode: "Tema", thDark: "Oscuro", thSlate: "Pizarra", thRoseDay: "Rose día", thSerenityDay: "Serenity día", thPaper: "Papel", thLight: "Claro",
     themeLabels: { dark: "Oscuro", oled: "OLED puro", rose: "Rose Quartz", serenity: "Serenity", slate: "Pizarra LCD", "rose-light": "Rose Quartz día", "serenity-light": "Serenity día", sepia: "Papel Kindle", light: "Claro" },
     textContrast: "Contraste de letra", textContrastHint: "Reduce el brillo de las letras respecto al fondo para evitar deslumbramiento en OLED y LCD.",
@@ -59,7 +59,7 @@ const I18N = {
     ariaBack: "Kembali", ariaSearch: "Cari", ariaFullscreen: "Layar penuh",
     ariaPrev: "Sebelumnya", ariaNext: "Berikutnya", ariaAutoScroll: "Gulir otomatis", ariaOptions: "Opsi",
     ariaPause: "Jeda", ariaResume: "Lanjutkan", ariaSlower: "Lebih lambat", ariaFaster: "Lebih cepat",
-    secDisplay: "Layar & kontras", secTypography: "Tipografi & tata letak", secGeneral: "Umum",
+    secDisplay: "Bacaan", secTypography: "Kenyamanan mata & tata letak", secGeneral: "Umum",
     colorMode: "Tema", thDark: "Gelap", thSlate: "Abu Gelap", thRoseDay: "Rose Terang", thSerenityDay: "Serenity Terang", thPaper: "Kertas", thLight: "Terang",
     themeLabels: { dark: "Gelap", oled: "OLED Pekat", rose: "Rose Quartz", serenity: "Serenity", slate: "Abu Gelap (LCD)", "rose-light": "Rose Quartz Terang", "serenity-light": "Serenity Terang", sepia: "Kertas Kindle", light: "Terang" },
     textContrast: "Kontras teks", textContrastHint: "Mengurangi silau huruf terhadap latar agar mata tetap nyaman di layar OLED dan LCD.",
@@ -99,7 +99,7 @@ const I18N = {
     ariaBack: "Back", ariaSearch: "Search", ariaFullscreen: "Fullscreen",
     ariaPrev: "Previous", ariaNext: "Next", ariaAutoScroll: "Auto-scroll", ariaOptions: "Options",
     ariaPause: "Pause", ariaResume: "Resume", ariaSlower: "Slower", ariaFaster: "Faster",
-    secDisplay: "Display & contrast", secTypography: "Typography & layout", secGeneral: "General",
+    secDisplay: "Reading", secTypography: "Visual comfort & layout", secGeneral: "General",
     colorMode: "Theme", thDark: "Dark", thSlate: "Slate", thRoseDay: "Rose day", thSerenityDay: "Serenity day", thPaper: "Paper", thLight: "Light",
     themeLabels: { dark: "Dark", oled: "Pure OLED", rose: "Rose Quartz", serenity: "Serenity", slate: "LCD Slate", "rose-light": "Rose Quartz day", "serenity-light": "Serenity day", sepia: "Kindle Paper", light: "Light" },
     textContrast: "Text contrast", textContrastHint: "Lowers letter luminance against the background to prevent OLED/LCD halation glare.",
@@ -2023,7 +2023,7 @@ function runThemeTransition(mutateFn) {
   root.classList.add("theme-transitioning");
   mutateFn();
   clearTimeout(themeTransTimer);
-  themeTransTimer = setTimeout(() => root.classList.remove("theme-transitioning"), 240);
+  themeTransTimer = setTimeout(() => root.classList.remove("theme-transitioning"), 170);
 }
 
 $("btn-reset-prefs").addEventListener("click", () => {

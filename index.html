@@ -219,6 +219,32 @@
       </div>
 
       <div class="setting-group">
+        <div class="setting-label"><span data-i18n="fontSize"></span><span class="val" id="val-size"></span></div>
+        <div class="slider-ctrl">
+          <button class="m3-step-btn" id="btn-font-dec" aria-label="A−">A−</button>
+          <input type="range" class="m3-slider" id="range-size" min="14" max="30" step="1" value="20" />
+          <button class="m3-step-btn" id="btn-font-inc" aria-label="A+">A+</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="typography"></span></div>
+        <div class="m3-segmented" id="font-seg">
+          <button class="active" data-font="classic" style="font-family:Georgia,serif;" data-i18n="fClassic"></button>
+          <button data-font="literata" style="font-family:'Literata',Georgia,serif;" data-i18n="fBook"></button>
+          <button data-font="sans" style="font-family:'Roboto',sans-serif;" data-i18n="fSans"></button>
+          <button data-font="legible" style="font-family:Verdana,sans-serif;" data-i18n="fLegible"></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="nightDimmer"></span><span class="val" id="val-dimmer"></span></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-dimmer" min="30" max="100" step="2" value="100" /></div>
+      </div>
+
+      <div class="setting-section-title" data-i18n="secTypography"></div>
+
+      <div class="setting-group">
         <div class="setting-label"><span data-i18n="textContrast"></span><span class="val" id="val-contrast"></span></div>
         <div class="setting-hint" data-i18n="textContrastHint"></div>
         <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-contrast" min="35" max="100" step="1" value="68" /></div>
@@ -243,37 +269,6 @@
         <div class="setting-label"><span data-i18n="letterSpacing"></span><span class="val" id="val-ls"></span></div>
         <div class="setting-hint" data-i18n="letterSpacingHint"></div>
         <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-ls" min="0" max="80" step="5" value="15" /></div>
-      </div>
-
-      <div class="toggle-row no-border">
-        <div><span data-i18n="optFocusMode"></span><span class="toggle-sub" data-i18n="optFocusModeSub"></span></div>
-        <label class="m3-switch"><input type="checkbox" id="chk-focus" /><span class="m3-switch-track"></span></label>
-      </div>
-
-      <div class="setting-group">
-        <div class="setting-label"><span data-i18n="nightDimmer"></span><span class="val" id="val-dimmer"></span></div>
-        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-dimmer" min="30" max="100" step="2" value="100" /></div>
-      </div>
-
-      <div class="setting-section-title" data-i18n="secTypography"></div>
-
-      <div class="setting-group">
-        <div class="setting-label"><span data-i18n="fontSize"></span><span class="val" id="val-size"></span></div>
-        <div class="slider-ctrl">
-          <button class="m3-step-btn" id="btn-font-dec" aria-label="A−">A−</button>
-          <input type="range" class="m3-slider" id="range-size" min="14" max="30" step="1" value="20" />
-          <button class="m3-step-btn" id="btn-font-inc" aria-label="A+">A+</button>
-        </div>
-      </div>
-
-      <div class="setting-group">
-        <div class="setting-label"><span data-i18n="typography"></span></div>
-        <div class="m3-segmented" id="font-seg">
-          <button class="active" data-font="classic" style="font-family:Georgia,serif;" data-i18n="fClassic"></button>
-          <button data-font="literata" style="font-family:'Literata',Georgia,serif;" data-i18n="fBook"></button>
-          <button data-font="sans" style="font-family:'Roboto',sans-serif;" data-i18n="fSans"></button>
-          <button data-font="legible" style="font-family:Verdana,sans-serif;" data-i18n="fLegible"></button>
-        </div>
       </div>
 
       <div class="setting-group">
@@ -305,6 +300,11 @@
           <button data-lang="id">Indonesia</button>
           <button data-lang="en">English</button>
         </div>
+      </div>
+
+      <div class="toggle-row">
+        <div><span data-i18n="optFocusMode"></span><span class="toggle-sub" data-i18n="optFocusModeSub"></span></div>
+        <label class="m3-switch"><input type="checkbox" id="chk-focus" /><span class="m3-switch-track"></span></label>
       </div>
 
       <div class="toggle-row">
