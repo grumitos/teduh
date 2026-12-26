@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#111318" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,59 +14,50 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,400&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,400&family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Roboto:wght@400;500&display=swap" rel="stylesheet" crossorigin="anonymous" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body data-view="library">
   <div id="dimmer-overlay" aria-hidden="true"></div>
 
-  <!-- ================= LIBRARY VIEW ================= -->
   <div id="library-view">
     <header class="lib-appbar">
       <h1 class="lib-appbar-title" data-i18n="yourLibrary">Biblioteca</h1>
       <div class="lib-appbar-actions">
         <button class="m3-chip selected hidden" id="btn-install-pwa" data-i18n="installApp">Instalar</button>
-        <button class="m3-chip" id="btn-lang-toggle" aria-label="Idioma">ES</button>
-        <button class="m3-icon-btn typo-icon" id="btn-lib-settings" aria-label="Ajustes">Aa</button>
+        <button class="m3-chip" id="btn-lang-toggle" data-i18n-aria="interfaceLang">ES</button>
+        <button class="m3-icon-btn" id="btn-lib-settings" data-i18n-aria="settingsTitle">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
     <div id="resume-container"></div>
-
-    <div class="lib-section-head">
-      <h2 id="lib-count"></h2>
-    </div>
-
+    <div class="lib-section-head"><h2 id="lib-count"></h2></div>
     <div class="books-grid" id="books-grid"></div>
 
-    <button class="m3-fab" id="btn-lib-add-pdf" aria-label="Abrir PDF">
+    <button class="m3-fab" id="btn-lib-add-pdf" data-i18n-aria="addPdfBtn">
       <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       <span data-i18n="addPdfBtn">Abrir PDF</span>
     </button>
   </div>
 
-  <!-- ================= READER VIEW ================= -->
   <div id="reader-view">
-    <!-- Peripheral Focus Occlusion Mask -->
     <div id="focus-mask" aria-hidden="true"></div>
 
-    <!-- Clean M3 Ephemeral Page Counter Pill (no decorative dots) -->
     <div id="page-pill" role="status" aria-live="polite">
-      <span class="pill-num" id="pill-page-text">Pág. 1 / 1</span>
-      <span class="pill-pct" id="pill-pct-text">0%</span>
+      <span class="pill-num" id="pill-page-text"></span>
+      <span class="pill-pct" id="pill-pct-text"></span>
     </div>
 
-    <div id="thin-progress" aria-hidden="true">
-      <div id="thin-progress-fill"></div>
-    </div>
+    <div id="thin-progress" aria-hidden="true"><div id="thin-progress-fill"></div></div>
 
-    <!-- M3 Reader Top App Bar -->
     <header id="hud-top">
       <div class="hud-leading">
-        <button class="m3-icon-btn" id="btn-back-lib" aria-label="Volver">
+        <button class="m3-icon-btn" id="btn-back-lib" data-i18n-aria="ariaBack">
           <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <button class="m3-icon-btn" id="btn-outline" aria-label="Índice">
+        <button class="m3-icon-btn" id="btn-outline" data-i18n-aria="outline">
           <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="17" x2="18" y2="17"/></svg>
         </button>
       </div>
@@ -76,53 +68,54 @@
       </div>
 
       <div class="hud-actions">
-        <button class="m3-icon-btn" id="btn-search" aria-label="Buscar">
+        <button class="m3-icon-btn" id="btn-search" data-i18n-aria="ariaSearch">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
         </button>
-        <button class="m3-icon-btn" id="btn-bookmark" aria-label="Marcador">
+        <button class="m3-icon-btn" id="btn-bookmark" data-i18n-aria="selBookmark">
           <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4.5L5 21V5a1 1 0 0 1 1-1z"/></svg>
         </button>
-        <button class="m3-icon-btn" id="btn-fullscreen" aria-label="Pantalla completa">
+        <button class="m3-icon-btn" id="btn-fullscreen" data-i18n-aria="ariaFullscreen">
           <svg id="icon-fs-enter" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
           <svg id="icon-fs-exit" class="hidden" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
-        <button class="m3-icon-btn typo-icon" id="btn-settings" aria-label="Ajustes">Aa</button>
+        <button class="m3-icon-btn" id="btn-settings" data-i18n-aria="settingsTitle">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
-    <!-- Search Bar -->
     <div id="search-bar">
-      <input type="search" id="search-input" autocomplete="off" />
+      <input type="search" id="search-input" autocomplete="off" enterkeyhint="search" />
       <span id="search-count">0 / 0</span>
-      <button class="m3-icon-btn" id="btn-search-prev" aria-label="Anterior">
+      <button class="m3-icon-btn" id="btn-search-prev" data-i18n-aria="ariaPrev">
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
-      <button class="m3-icon-btn" id="btn-search-next" aria-label="Siguiente">
+      <button class="m3-icon-btn" id="btn-search-next" data-i18n-aria="ariaNext">
         <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
-      <button class="m3-icon-btn" id="btn-search-close" aria-label="Cerrar">
+      <button class="m3-icon-btn" id="btn-search-close" data-i18n-aria="close">
         <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
 
     <main id="reader-wrap" role="main"></main>
-    <section id="original-wrap" class="hidden" aria-label="Original"></section>
+    <section id="original-wrap" class="hidden"></section>
 
-    <!-- M3 Reader Bottom Bar -->
     <footer id="hud-bottom">
       <div class="scrubber-row">
-        <span class="scrubber-label" id="scrub-cur">Pág. 1</span>
+        <span class="scrubber-label" id="scrub-cur"></span>
         <input type="range" class="m3-slider" id="page-scrubber" min="1" max="1" value="1" />
         <span class="scrubber-label right" id="scrub-total">1</span>
       </div>
       <div class="hud-bottom-meta">
-        <div class="reading-stats" id="reading-stats"><strong>0%</strong></div>
+        <div class="reading-stats" id="reading-stats"></div>
         <div class="bottom-quick-btns">
-          <button class="m3-chip hidden" id="btn-view-mode">Líquido</button>
-          <button class="m3-icon-btn" id="btn-focus-quick" aria-label="Modo enfoque">
+          <button class="m3-chip hidden" id="btn-orig-zoom">100%</button>
+          <button class="m3-chip hidden" id="btn-view-mode"></button>
+          <button class="m3-icon-btn" id="btn-focus-quick" data-i18n-aria="optFocusMode">
             <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6" opacity="0.35"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18" opacity="0.35"/></svg>
           </button>
-          <button class="m3-icon-btn" id="btn-autoscroll" aria-label="Auto-scroll">
+          <button class="m3-icon-btn" id="btn-autoscroll" data-i18n-aria="ariaAutoScroll">
             <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           </button>
         </div>
@@ -130,271 +123,191 @@
     </footer>
 
     <div id="autoscroll-pill">
-      <button id="as-slower" aria-label="−">−</button>
+      <button id="as-toggle" data-i18n-aria="ariaPause">⏸</button>
+      <button id="as-slower" data-i18n-aria="ariaSlower">−</button>
       <span class="as-speed" id="as-speed-label">1.0×</span>
-      <button id="as-faster" aria-label="+">+</button>
-      <button id="as-stop" aria-label="✕">✕</button>
+      <button id="as-faster" data-i18n-aria="ariaFaster">+</button>
+      <button id="as-stop" data-i18n-aria="close">✕</button>
     </div>
 
     <div id="selection-bar">
-      <button id="sel-highlight" data-i18n="selHighlight">Resaltar</button>
-      <button id="sel-bookmark" data-i18n="selBookmark">Marcar</button>
-      <button id="sel-copy" data-i18n="selCopy">Copiar</button>
+      <button id="sel-highlight" data-i18n="selHighlight"></button>
+      <button id="sel-bookmark" data-i18n="selBookmark"></button>
+      <button id="sel-copy" data-i18n="selCopy"></button>
     </div>
   </div>
 
-  <!-- Shared Backdrop -->
   <div class="backdrop" id="backdrop"></div>
 
-  <!-- M3 Modal Navigation Drawer (Contorno) -->
-  <aside id="outline-drawer" aria-label="Contorno">
+  <aside id="outline-drawer" data-i18n-aria="outline">
     <div class="drawer-header">
-      <h3 data-i18n="outline">Contorno</h3>
-      <button class="m3-icon-btn" id="btn-close-outline" aria-label="Cerrar">
+      <h3 data-i18n="outline"></h3>
+      <button class="m3-icon-btn" id="btn-close-outline" data-i18n-aria="close">
         <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="drawer-tabs">
       <div class="m3-segmented">
-        <button class="drawer-tab active" data-tab="toc" data-i18n="tabChapters">Capítulos</button>
-        <button class="drawer-tab" data-tab="bookmarks" data-i18n="tabBookmarks">Marcadores</button>
+        <button class="drawer-tab active" data-tab="toc" data-i18n="tabChapters"></button>
+        <button class="drawer-tab" data-tab="bookmarks" data-i18n="tabBookmarks"></button>
       </div>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
 
-  <!-- M3 Modal Bottom Sheet (Settings & Real OLED/LCD Optical Comfort) -->
-  <section id="settings-sheet" aria-label="Ajustes">
-    <div class="sheet-handle"></div>
-
-    <div class="setting-section-title" data-i18n="secDisplay">Pantalla y contraste</div>
-
-    <!-- Calibrated Themes (OLED, LCD, Rose Quartz, Serenity, Daylight) -->
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="colorMode">Tema</span>
-        <span class="val" id="val-theme">Oscuro</span>
+  <section id="settings-sheet" data-i18n-aria="settingsTitle">
+    <div class="sheet-drag-zone" id="sheet-drag-zone">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head-row">
+        <span class="sheet-title" data-i18n="settingsTitle"></span>
+        <button class="m3-text-btn" id="btn-reset-prefs" data-i18n="resetDefaults"></button>
       </div>
-      <div class="theme-rail" id="theme-grid">
-        <button class="theme-swatch active" data-theme="dark">
-          <span class="theme-circle" style="background:#111318;color:#c4c7d0;">Aa</span>
-          <span data-i18n="thDark">Oscuro</span>
-        </button>
-        <button class="theme-swatch" data-theme="oled">
-          <span class="theme-circle" style="background:#000000;color:#b2b5be;">Aa</span>
-          <span>OLED</span>
-        </button>
-        <button class="theme-swatch" data-theme="rose">
-          <span class="theme-circle" style="background:#181416;color:#f2bfc5;">Aa</span>
-          <span>Rose</span>
-        </button>
-        <button class="theme-swatch" data-theme="serenity">
-          <span class="theme-circle" style="background:#13171f;color:#a6bee6;">Aa</span>
-          <span>Serenity</span>
-        </button>
-        <button class="theme-swatch" data-theme="slate">
-          <span class="theme-circle" style="background:#1d2127;color:#c2c6cf;">Aa</span>
-          <span data-i18n="thSlate">Pizarra</span>
-        </button>
-        <button class="theme-swatch" data-theme="rose-light">
-          <span class="theme-circle" style="background:#f7f0f1;color:#56484b;">Aa</span>
-          <span data-i18n="thRoseDay">Rose día</span>
-        </button>
-        <button class="theme-swatch" data-theme="sepia">
-          <span class="theme-circle" style="background:#f4efe2;color:#3d3326;">Aa</span>
-          <span data-i18n="thPaper">Papel</span>
-        </button>
-        <button class="theme-swatch" data-theme="light">
-          <span class="theme-circle" style="background:#f9f9ff;color:#191c20;">Aa</span>
-          <span data-i18n="thLight">Claro</span>
-        </button>
+      <div class="sheet-preview" id="settings-preview" aria-hidden="true">
+        <div class="sheet-preview-text" id="preview-text"></div>
+        <div class="sheet-preview-focus"></div>
       </div>
     </div>
 
-    <!-- REAL OLED/LCD FIX #1: Independent Text Contrast (solves halation/glaring letters) -->
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="textContrast">Contraste de letra</span>
-        <span class="val" id="val-contrast">7.5:1</span>
-      </div>
-      <div class="setting-hint" data-i18n="textContrastHint">Reduce el brillo de las letras respecto al fondo para evitar deslumbramiento en OLED y LCD.</div>
-      <div class="slider-ctrl">
-        <input type="range" class="m3-slider" id="range-contrast" min="35" max="100" step="1" value="72" />
-      </div>
-    </div>
+    <div class="sheet-scroll" id="sheet-scroll">
+      <div class="setting-section-title" data-i18n="secDisplay"></div>
 
-    <!-- REAL OLED/LCD FIX #2: Dark Surface Lift (anti-smearing OLED / dim LCD matching) -->
-    <div class="setting-group" id="black-lift-group">
-      <div class="setting-label">
-        <span data-i18n="blackLift">Nivel de fondo oscuro</span>
-        <span class="val" id="val-black-lift">0%</span>
-      </div>
-      <div class="setting-hint" data-i18n="blackLiftHint">Eleva ligeramente el negro puro para evitar estelas al desplazar en OLED y suavizar el contraste.</div>
-      <div class="slider-ctrl">
-        <input type="range" class="m3-slider" id="range-black-lift" min="0" max="100" step="2" value="0" />
-      </div>
-    </div>
-
-    <!-- REAL FIX #3: Optical Stroke Weight (counteracts dark-mode irradiation / PenTile bloom) -->
-    <div class="setting-group">
-      <div class="setting-label"><span data-i18n="strokeWeight">Grosor óptico del texto</span></div>
-      <div class="m3-segmented" id="weight-seg">
-        <button data-weight="300" data-i18n="wLight">Ligero</button>
-        <button class="active" data-weight="400" data-i18n="wRegular">Normal</button>
-        <button data-weight="500" data-i18n="wMedium">Medio</button>
-      </div>
-    </div>
-
-    <!-- REAL FIX #4: Letter Spacing (reduces inter-letter halation overlap) -->
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="letterSpacing">Espaciado entre letras</span>
-        <span class="val" id="val-ls">+0.015 em</span>
-      </div>
-      <div class="setting-hint" data-i18n="letterSpacingHint">Separa ligeramente los caracteres para evitar que el halo de luz se solape entre letras.</div>
-      <div class="slider-ctrl">
-        <input type="range" class="m3-slider" id="range-ls" min="0" max="80" step="5" value="15" />
-      </div>
-    </div>
-
-    <!-- REAL FIX #5: Peripheral Focus Occlusion (eliminates Pattern Glare from surrounding lines) -->
-    <div class="toggle-row no-border">
-      <div>
-        <span data-i18n="optFocusMode">Modo enfoque (oclusión periférica)</span>
-        <span class="toggle-sub" data-i18n="optFocusModeSub">Atenúa el resto del bloque fuera de las líneas centrales que estás leyendo</span>
-      </div>
-      <label class="m3-switch">
-        <input type="checkbox" id="chk-focus" />
-        <span class="m3-switch-track"></span>
-      </label>
-    </div>
-
-    <!-- Neutral Night Brightness Attenuator (for rooms darker than hardware min) -->
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="nightDimmer">Atenuador nocturno</span>
-        <span class="val" id="val-dimmer">100%</span>
-      </div>
-      <div class="slider-ctrl">
-        <input type="range" class="m3-slider" id="range-dimmer" min="30" max="100" step="2" value="100" />
-      </div>
-    </div>
-
-    <div class="setting-section-title" data-i18n="secTypography">Tipografía y diseño</div>
-
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="fontSize">Tamaño de fuente</span>
-        <span class="val" id="val-size">20 px</span>
-      </div>
-      <div class="slider-ctrl">
-        <button class="m3-step-btn" id="btn-font-dec" aria-label="A−">A−</button>
-        <input type="range" class="m3-slider" id="range-size" min="14" max="30" step="1" value="20" />
-        <button class="m3-step-btn" id="btn-font-inc" aria-label="A+">A+</button>
-      </div>
-    </div>
-
-    <div class="setting-group">
-      <div class="setting-label"><span data-i18n="typography">Fuente</span></div>
-      <div class="m3-segmented" id="font-seg">
-        <button class="active" data-font="classic" style="font-family:Georgia,serif;" data-i18n="fClassic">Clásica</button>
-        <button data-font="literata" style="font-family:'Literata',Georgia,serif;" data-i18n="fBook">Libro</button>
-        <button data-font="sans" style="font-family:'Roboto',sans-serif;" data-i18n="fSans">Sans</button>
-        <button data-font="legible" style="font-family:Verdana,sans-serif;" data-i18n="fLegible">Legible</button>
-      </div>
-    </div>
-
-    <div class="setting-group">
-      <div class="setting-label">
-        <span data-i18n="lineSpacing">Interlineado</span>
-        <span class="val" id="val-lh">1.62</span>
-      </div>
-      <div class="slider-ctrl">
-        <input type="range" class="m3-slider" id="range-lh" min="135" max="205" step="5" value="162" />
-      </div>
-    </div>
-
-    <div class="setting-group">
-      <div class="setting-label"><span data-i18n="marginsAlign">Márgenes y alineación</span></div>
-      <div class="margin-align-grid">
-        <div class="m3-segmented" id="margin-seg">
-          <button data-margin="14" data-i18n="mNarrow">Estrecho</button>
-          <button class="active" data-margin="22" data-i18n="mNormal">Normal</button>
-          <button data-margin="32" data-i18n="mWide">Amplio</button>
-        </div>
-        <div class="m3-segmented" id="align-seg">
-          <button class="active" data-align="left" data-i18n="aLeft">Izq.</button>
-          <button data-align="justify" data-i18n="aJustify">Justif.</button>
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="colorMode"></span><span class="val" id="val-theme"></span></div>
+        <div class="theme-rail" id="theme-grid">
+          <button class="theme-swatch active" data-theme="dark"><span class="theme-circle" style="background:#111318;color:#cfd3dc;">Aa</span><span data-i18n="thDark"></span></button>
+          <button class="theme-swatch" data-theme="oled"><span class="theme-circle" style="background:#000000;color:#c2c6d0;">Aa</span><span>OLED</span></button>
+          <button class="theme-swatch" data-theme="rose"><span class="theme-circle" style="background:#181416;color:#f7cfd4;">Aa</span><span>Rose</span></button>
+          <button class="theme-swatch" data-theme="serenity"><span class="theme-circle" style="background:#13171f;color:#bdd2f4;">Aa</span><span>Serenity</span></button>
+          <button class="theme-swatch" data-theme="slate"><span class="theme-circle" style="background:#1d2127;color:#ced2db;">Aa</span><span data-i18n="thSlate"></span></button>
+          <button class="theme-swatch" data-theme="rose-light"><span class="theme-circle" style="background:#f5e9eb;color:#4a2f35;">Aa</span><span data-i18n="thRoseDay"></span></button>
+          <button class="theme-swatch" data-theme="serenity-light"><span class="theme-circle" style="background:#e9eff8;color:#243854;">Aa</span><span data-i18n="thSerenityDay"></span></button>
+          <button class="theme-swatch" data-theme="sepia"><span class="theme-circle" style="background:#edeae2;color:#2e2d29;">Aa</span><span data-i18n="thPaper"></span></button>
+          <button class="theme-swatch" data-theme="light"><span class="theme-circle" style="background:#f9f9ff;color:#191c20;">Aa</span><span data-i18n="thLight"></span></button>
         </div>
       </div>
-    </div>
 
-    <div class="setting-section-title" data-i18n="secGeneral">General</div>
-
-    <div class="setting-group">
-      <div class="setting-label"><span data-i18n="interfaceLang">Idioma</span></div>
-      <div class="m3-segmented" id="lang-seg">
-        <button class="active" data-lang="es">Español</button>
-        <button data-lang="id">Indonesia</button>
-        <button data-lang="en">English</button>
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="textContrast"></span><span class="val" id="val-contrast"></span></div>
+        <div class="setting-hint" data-i18n="textContrastHint"></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-contrast" min="35" max="100" step="1" value="68" /></div>
       </div>
-    </div>
 
-    <div class="toggle-row">
-      <div>
-        <span data-i18n="optRest20">Recordatorio de descanso (20-20-20)</span>
-        <span class="toggle-sub" data-i18n="optRest20Sub">Aviso discreto cada 20 min para relajar el enfoque ocular</span>
+      <div class="setting-group" id="black-lift-group">
+        <div class="setting-label"><span data-i18n="blackLift"></span><span class="val" id="val-black-lift"></span></div>
+        <div class="setting-hint" data-i18n="blackLiftHint"></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-black-lift" min="0" max="100" step="2" value="0" /></div>
       </div>
-      <label class="m3-switch">
-        <input type="checkbox" id="chk-rest20" />
-        <span class="m3-switch-track"></span>
-      </label>
-    </div>
 
-    <div class="toggle-row">
-      <span data-i18n="optPagePill">Mostrar conteo breve al cambiar de página</span>
-      <label class="m3-switch">
-        <input type="checkbox" id="chk-pill" checked />
-        <span class="m3-switch-track"></span>
-      </label>
-    </div>
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="strokeWeight"></span></div>
+        <div class="m3-segmented" id="weight-seg">
+          <button data-weight="300" data-i18n="wLight"></button>
+          <button class="active" data-weight="400" data-i18n="wRegular"></button>
+          <button data-weight="500" data-i18n="wMedium"></button>
+        </div>
+      </div>
 
-    <div class="toggle-row">
-      <span data-i18n="optProgressBar">Barra de progreso inferior sutil</span>
-      <label class="m3-switch">
-        <input type="checkbox" id="chk-progress" checked />
-        <span class="m3-switch-track"></span>
-      </label>
-    </div>
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="letterSpacing"></span><span class="val" id="val-ls"></span></div>
+        <div class="setting-hint" data-i18n="letterSpacingHint"></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-ls" min="0" max="80" step="5" value="15" /></div>
+      </div>
 
-    <div class="toggle-row">
-      <span data-i18n="optWakeLock">Mantener pantalla encendida</span>
-      <label class="m3-switch">
-        <input type="checkbox" id="chk-wakelock" />
-        <span class="m3-switch-track"></span>
-      </label>
+      <div class="toggle-row no-border">
+        <div><span data-i18n="optFocusMode"></span><span class="toggle-sub" data-i18n="optFocusModeSub"></span></div>
+        <label class="m3-switch"><input type="checkbox" id="chk-focus" /><span class="m3-switch-track"></span></label>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="nightDimmer"></span><span class="val" id="val-dimmer"></span></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-dimmer" min="30" max="100" step="2" value="100" /></div>
+      </div>
+
+      <div class="setting-section-title" data-i18n="secTypography"></div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="fontSize"></span><span class="val" id="val-size"></span></div>
+        <div class="slider-ctrl">
+          <button class="m3-step-btn" id="btn-font-dec" aria-label="A−">A−</button>
+          <input type="range" class="m3-slider" id="range-size" min="14" max="30" step="1" value="20" />
+          <button class="m3-step-btn" id="btn-font-inc" aria-label="A+">A+</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="typography"></span></div>
+        <div class="m3-segmented" id="font-seg">
+          <button class="active" data-font="classic" style="font-family:Georgia,serif;" data-i18n="fClassic"></button>
+          <button data-font="literata" style="font-family:'Literata',Georgia,serif;" data-i18n="fBook"></button>
+          <button data-font="sans" style="font-family:'Roboto',sans-serif;" data-i18n="fSans"></button>
+          <button data-font="legible" style="font-family:Verdana,sans-serif;" data-i18n="fLegible"></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="lineSpacing"></span><span class="val" id="val-lh"></span></div>
+        <div class="slider-ctrl"><input type="range" class="m3-slider" id="range-lh" min="135" max="205" step="5" value="162" /></div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="marginsAlign"></span></div>
+        <div class="margin-align-grid">
+          <div class="m3-segmented" id="margin-seg">
+            <button data-margin="14" data-i18n="mNarrow"></button>
+            <button class="active" data-margin="22" data-i18n="mNormal"></button>
+            <button data-margin="32" data-i18n="mWide"></button>
+          </div>
+          <div class="m3-segmented" id="align-seg">
+            <button class="active" data-align="left" data-i18n="aLeft"></button>
+            <button data-align="justify" data-i18n="aJustify"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-section-title" data-i18n="secGeneral"></div>
+
+      <div class="setting-group">
+        <div class="setting-label"><span data-i18n="interfaceLang"></span></div>
+        <div class="m3-segmented" id="lang-seg">
+          <button class="active" data-lang="es">Español</button>
+          <button data-lang="id">Indonesia</button>
+          <button data-lang="en">English</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div><span data-i18n="optRest20"></span><span class="toggle-sub" data-i18n="optRest20Sub"></span></div>
+        <label class="m3-switch"><input type="checkbox" id="chk-rest20" /><span class="m3-switch-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span data-i18n="optPagePill"></span>
+        <label class="m3-switch"><input type="checkbox" id="chk-pill" checked /><span class="m3-switch-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span data-i18n="optProgressBar"></span>
+        <label class="m3-switch"><input type="checkbox" id="chk-progress" checked /><span class="m3-switch-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span data-i18n="optWakeLock"></span>
+        <label class="m3-switch"><input type="checkbox" id="chk-wakelock" /><span class="m3-switch-track"></span></label>
+      </div>
     </div>
   </section>
 
-  <!-- M3 Snackbar -->
   <div id="toast" role="status">
     <span id="toast-msg"></span>
     <button class="toast-action" id="toast-action" style="display:none;"></button>
   </div>
 
-  <!-- M3 Dialog -->
-  <div id="modal-overlay">
-    <div class="modal-card" id="modal-card"></div>
-  </div>
+  <div id="modal-overlay"><div class="modal-card" id="modal-card"></div></div>
 
-  <!-- PDF Loader -->
   <div id="pdf-loader">
     <div class="spinner"></div>
     <div id="pdf-loader-text"></div>
+    <div class="m3-linear-track"><div class="m3-linear-fill" id="pdf-loader-fill" style="width:0%;"></div></div>
   </div>
 
   <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" multiple style="display:none;" />
-
   <script type="module" src="./app.js"></script>
 </body>
 </html>

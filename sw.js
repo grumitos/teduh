@@ -1,4 +1,4 @@
-const CACHE_NAME = "teduh-v2";
+const CACHE_NAME = "teduh-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -14,52 +14,41 @@ const CORE_ASSETS = [
   "./icons/icon.svg"
 ];
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_ASSETS))
-      .then(() => self.skipWaiting())
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (!url.protocol.startsWith("http")) return;
+  const sameOrigin = url.origin === self.location.origin;
 
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(event.request).then(resp => {
-          if (resp && resp.status === 200) {
-            const copy = resp.clone();
-            caches.open(CACHE_NAME).then(c => c.put(event.request, copy));
-          }
-          return resp;
-        }).catch(() => caches.match("./index.html"));
-      })
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      const net = fetch(event.request).then(resp => {
+  e.respondWith(
+    caches.match(e.request).then(cached => {
+      const net = fetch(e.request).then(resp => {
         if (resp && resp.status === 200) {
           const copy = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, copy));
+          caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
         }
         return resp;
-      }).catch(() => cached);
-      return cached || net;
+      }).catch(async () => {
+        if (cached) return cached;
+        if (sameOrigin && e.request.mode === "navigate") return (await caches.match("./index.html")) || Response.error();
+        return Response.error();
+      });
+
+      if (cached) {
+        e.waitUntil(net);
+        return cached;
+      }
+      return net;
     })
   );
 });

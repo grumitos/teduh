@@ -1,448 +1,194 @@
-import { parsePdfFile, openPdfDocument, renderOriginalPageToCanvas } from "./pdf-engine.js";
+import { esc, parsePdfFile, openPdfDocument, renderOriginalPageToCanvas } from "./pdf-engine.js";
 
 /* ================= TRILINGUAL I18N (ES / ID / EN) ================= */
+const fmtTimeLeft = (m, hUnit, mUnit, suffix) => {
+  if (m < 60) return `~${m}${mUnit}${suffix}`;
+  const h = Math.floor(m / 60), rem = m % 60;
+  return rem ? `~${h}${hUnit} ${rem}${mUnit}${suffix}` : `~${h}${hUnit}${suffix}`;
+};
+
 const I18N = {
   es: {
-    yourLibrary: "Biblioteca",
-    installApp: "Instalar",
-    addPdfBtn: "Abrir PDF",
-    resumeTag: "Continuar leyendo",
+    yourLibrary: "Biblioteca", installApp: "Instalar", addPdfBtn: "Abrir PDF", resumeTag: "Continuar leyendo",
+    settingsTitle: "Ajustes", resetDefaults: "Restablecer",
     booksCount: n => (n === 1 ? "1 libro" : `${n} libros`),
-    pagesShort: n => `${n} págs.`,
-    pageShort: p => `Pág. ${p}`,
-    pageOf: (p, t) => `Pág. ${p} / ${t}`,
-    timeLeft: m => (m >= 60 ? `~${Math.floor(m / 60)} h ${m % 60} min restantes` : `~${m} min restantes`),
-    outline: "Contorno",
-    tabChapters: "Capítulos",
-    tabBookmarks: "Marcadores",
-    searchPlaceholder: "Buscar...",
-    secDisplay: "Pantalla y contraste",
-    secTypography: "Tipografía y diseño",
-    secGeneral: "General",
-    colorMode: "Tema",
-    thDark: "Oscuro",
-    thSlate: "Pizarra",
-    thRoseDay: "Rose día",
-    thPaper: "Papel",
-    thLight: "Claro",
-    themeLabels: {
-      dark: "Oscuro M3",
-      oled: "OLED puro",
-      rose: "Rose Quartz",
-      serenity: "Serenity",
-      slate: "Pizarra LCD",
-      "rose-light": "Rose Quartz día",
-      sepia: "Papel",
-      light: "Claro M3"
-    },
-    textContrast: "Contraste de letra",
-    textContrastHint: "Reduce el brillo de las letras respecto al fondo para evitar deslumbramiento en OLED y LCD.",
-    blackLift: "Nivel de fondo oscuro",
-    blackLiftHint: "Eleva ligeramente el negro puro para evitar estelas al desplazar en OLED y suavizar el contraste.",
-    strokeWeight: "Grosor óptico del texto",
-    wLight: "Ligero",
-    wRegular: "Normal",
-    wMedium: "Medio",
-    letterSpacing: "Espaciado entre letras",
-    letterSpacingHint: "Separa ligeramente los caracteres para evitar que el halo de luz se solape entre letras.",
-    optFocusMode: "Modo enfoque (oclusión periférica)",
-    optFocusModeSub: "Atenúa el resto del bloque fuera de las líneas centrales que estás leyendo",
-    focusOn: "Modo enfoque activado",
-    focusOff: "Modo enfoque desactivado",
-    nightDimmer: "Atenuador nocturno",
-    fontSize: "Tamaño de fuente",
-    typography: "Fuente",
-    fClassic: "Clásica",
-    fBook: "Libro",
-    fSans: "Sans",
-    fLegible: "Legible",
-    lineSpacing: "Interlineado",
-    marginsAlign: "Márgenes y alineación",
-    mNarrow: "Estrecho",
-    mNormal: "Normal",
-    mWide: "Amplio",
-    aLeft: "Izq.",
-    aJustify: "Justif.",
-    interfaceLang: "Idioma",
-    optRest20: "Recordatorio de descanso (20-20-20)",
-    optRest20Sub: "Aviso discreto cada 20 min para relajar el enfoque ocular",
+    pagesShort: n => (n === 1 ? "1 pág." : `${n} págs.`), pageShort: p => `Pág. ${p}`, pageOf: (p, t) => `Pág. ${p} / ${t}`,
+    timeLeft: m => fmtTimeLeft(m, " h", " min", " restantes"),
+    quote: s => `«${s}»`,
+    outline: "Índice", tabChapters: "Capítulos", tabBookmarks: "Marcadores", searchPlaceholder: "Buscar...",
+    ariaBack: "Volver", ariaSearch: "Buscar", ariaFullscreen: "Pantalla completa",
+    ariaPrev: "Anterior", ariaNext: "Siguiente", ariaAutoScroll: "Desplazamiento automático", ariaOptions: "Opciones",
+    ariaPause: "Pausar", ariaResume: "Reanudar", ariaSlower: "Más lento", ariaFaster: "Más rápido",
+    secDisplay: "Pantalla y contraste", secTypography: "Tipografía y diseño", secGeneral: "General",
+    colorMode: "Tema", thDark: "Oscuro", thSlate: "Pizarra", thRoseDay: "Rose día", thSerenityDay: "Serenity día", thPaper: "Papel", thLight: "Claro",
+    themeLabels: { dark: "Oscuro", oled: "OLED puro", rose: "Rose Quartz", serenity: "Serenity", slate: "Pizarra LCD", "rose-light": "Rose Quartz día", "serenity-light": "Serenity día", sepia: "Papel Kindle", light: "Claro" },
+    textContrast: "Contraste de letra", textContrastHint: "Reduce el brillo de las letras respecto al fondo para evitar deslumbramiento en OLED y LCD.",
+    blackLift: "Nivel de fondo oscuro", blackLiftHint: "Eleva ligeramente el negro puro para evitar estelas al desplazar en OLED y suavizar el contraste.",
+    strokeWeight: "Grosor óptico del texto", wLight: "Ligero", wRegular: "Normal", wMedium: "Medio",
+    letterSpacing: "Espaciado entre letras", letterSpacingHint: "Separa ligeramente los caracteres para evitar que el halo de luz se solape entre letras.",
+    optFocusMode: "Modo enfoque", optFocusModeSub: "Atenúa las líneas fuera de la zona central de lectura",
+    nightDimmer: "Atenuador nocturno", fontSize: "Tamaño de fuente", typography: "Fuente",
+    fClassic: "Clásica", fBook: "Libro", fSans: "Sans", fLegible: "Legible",
+    lineSpacing: "Interlineado", marginsAlign: "Márgenes y alineación", mNarrow: "Estrecho", mNormal: "Normal", mWide: "Amplio", aLeft: "Izq.", aJustify: "Justif.",
+    interfaceLang: "Idioma", optRest20: "Recordatorio de descanso (20-20-20)", optRest20Sub: "Aviso cada 20 min para relajar el enfoque ocular",
     rest20Msg: "20 min leyendo · Descansa la vista 20 s mirando lejos",
-    optPagePill: "Mostrar conteo breve al cambiar de página",
-    optProgressBar: "Barra de progreso inferior sutil",
-    optWakeLock: "Mantener pantalla encendida",
-    selHighlight: "Resaltar",
-    selBookmark: "Marcar",
-    selCopy: "Copiar",
-    noChapters: "No se detectaron capítulos en este PDF.",
-    noBookmarks: "Sin marcadores guardados.",
-    delete: "Eliminar",
-    rename: "Renombrar",
-    exportNotes: "Copiar marcadores",
-    cancel: "Cancelar",
-    save: "Guardar",
-    close: "Cerrar",
-    viewOriginal: "Ver original",
-    adaptDark: "Adaptar a oscuro",
-    modeLiquid: "Líquido",
-    modeOriginal: "Original",
-    scannedNotice: "PDF escaneado · Vista Original Oscura",
-    modeSwitched: m => (m === "liquid" ? "Modo Líquido" : "Vista Original Oscura"),
-    bookmarkSaved: p => `Marcador guardado (Pág. ${p})`,
-    quoteCopied: "Cita copiada",
-    notesCopied: "Marcadores copiados",
-    noNotesToExport: "No hay marcadores ni resaltados",
-    highlighted: "Resaltado",
-    sameParaOnly: "Selecciona texto dentro de un solo párrafo",
-    backToPage: p => `Volver a pág. ${p}`,
-    jumpedToPage: p => `Página ${p}`,
-    wakeLockOn: "Pantalla activa",
-    parsingPage: (p, t) => `Procesando página ${p} de ${t}...`,
-    preparingCover: "Preparando...",
-    importSuccess: (title, t) => `${title} (${t} págs.)`,
-    importError: "No se pudo abrir este PDF.",
-    deleteConfirm: title => `¿Eliminar «${title}» de este dispositivo?`,
-    deleted: "Eliminado",
-    renamed: "Título actualizado",
+    optPagePill: "Mostrar conteo breve al pasar de página", optProgressBar: "Barra de progreso inferior sutil", optWakeLock: "Mantener pantalla encendida",
+    selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar",
+    noChapters: "No se detectaron capítulos en este PDF.", noBookmarks: "Sin marcadores guardados.",
+    delete: "Eliminar", rename: "Renombrar", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
+    viewOriginal: "Ver original", adaptDark: "Adaptar a oscuro", modeLiquid: "Líquido", modeOriginal: "Original",
+    bookmarkSaved: p => `Marcador guardado (Pág. ${p})`, quoteCopied: "Cita copiada", notesCopied: "Marcadores copiados",
+    noNotesToExport: "No hay marcadores ni resaltados", sameParaOnly: "Selecciona texto dentro de un solo párrafo",
+    removeHighlightTitle: "Quitar resaltado",
+    previewSample: "Abrió el libro despacio y pasó las páginas con detenimiento. Las letras reposaban serenas sobre el fondo oscuro, sin fatigar la vista.",
+    backToPage: p => `Volver a pág. ${p}`, jumpedToPage: p => `Página ${p}`,
+    parsingPage: (p, t) => `Procesando página ${p} de ${t}...`, preparingCover: "Preparando...",
+    importError: "No se pudo abrir este PDF.", deleteConfirm: title => `¿Eliminar «${title}» de este dispositivo?`,
     emptyLibrary: "Sin libros aún. Toca «Abrir PDF» para añadir uno.",
     fsUnsupported: "Instala la app desde Chrome para pantalla completa permanente",
-    footnoteLabel: id => `Nota ${id}`,
-    tapToZoom: "Toca para ampliar",
-    scannedBadge: "Original"
+    footnoteLabel: id => `Nota ${id}`, tapToZoom: "Toca para ampliar", scannedBadge: "Original"
   },
   id: {
-    yourLibrary: "Perpustakaan",
-    installApp: "Pasang",
-    addPdfBtn: "Buka PDF",
-    resumeTag: "Lanjutkan membaca",
+    yourLibrary: "Perpustakaan", installApp: "Instal", addPdfBtn: "Buka PDF", resumeTag: "Lanjutkan membaca",
+    settingsTitle: "Pengaturan", resetDefaults: "Atur ulang",
     booksCount: n => `${n} buku`,
-    pagesShort: n => `${n} hal.`,
-    pageShort: p => `Hal. ${p}`,
-    pageOf: (p, t) => `Hal. ${p} / ${t}`,
-    timeLeft: m => (m >= 60 ? `~${Math.floor(m / 60)} j ${m % 60} mnt lagi` : `~${m} mnt lagi`),
-    outline: "Daftar Isi",
-    tabChapters: "Bab",
-    tabBookmarks: "Penanda",
-    searchPlaceholder: "Cari...",
-    secDisplay: "Layar & kontras",
-    secTypography: "Tipografi & tata letak",
-    secGeneral: "Umum",
-    colorMode: "Tema",
-    thDark: "Gelap",
-    thSlate: "Batu",
-    thRoseDay: "Rose siang",
-    thPaper: "Kertas",
-    thLight: "Terang",
-    themeLabels: {
-      dark: "Gelap M3",
-      oled: "OLED pekat",
-      rose: "Rose Quartz",
-      serenity: "Serenity",
-      slate: "Batu LCD",
-      "rose-light": "Rose Quartz siang",
-      sepia: "Kertas",
-      light: "Terang M3"
-    },
-    textContrast: "Kontras teks",
-    textContrastHint: "Mengurangi silau huruf terhadap latar agar mata tetap nyaman di layar OLED dan LCD.",
-    blackLift: "Tingkat latar gelap",
-    blackLiftHint: "Menaikkan hitam pekat sedikit untuk mengurangi bayangan saat menggulir di OLED.",
-    strokeWeight: "Ketebalan teks",
-    wLight: "Tipis",
-    wRegular: "Normal",
-    wMedium: "Sedang",
-    letterSpacing: "Jarak antar huruf",
-    letterSpacingHint: "Memberi sedikit ruang antar huruf agar pendaran cahaya tidak saling bertumpuk.",
-    optFocusMode: "Mode fokus (oklusi tepi)",
-    optFocusModeSub: "Meredupkan baris di luar area tengah yang sedang kamu baca",
-    focusOn: "Mode fokus aktif",
-    focusOff: "Mode fokus nonaktif",
-    nightDimmer: "Peredup malam",
-    fontSize: "Ukuran huruf",
-    typography: "Huruf",
-    fClassic: "Klasik",
-    fBook: "Buku",
-    fSans: "Sans",
-    fLegible: "Jelas",
-    lineSpacing: "Spasi baris",
-    marginsAlign: "Margin & perataan",
-    mNarrow: "Sempit",
-    mNormal: "Normal",
-    mWide: "Lebar",
-    aLeft: "Kiri",
-    aJustify: "Rata",
-    interfaceLang: "Bahasa",
-    optRest20: "Pengingat istirahat (20-20-20)",
-    optRest20Sub: "Pemberitahuan lembut setiap 20 menit untuk mengistirahatkan mata",
+    pagesShort: n => `${n} hal.`, pageShort: p => `Hal. ${p}`, pageOf: (p, t) => `Hal. ${p} / ${t}`,
+    timeLeft: m => fmtTimeLeft(m, " jam", " mnt", " lagi"),
+    quote: s => `“${s}”`,
+    outline: "Daftar Isi", tabChapters: "Bab", tabBookmarks: "Penanda", searchPlaceholder: "Cari...",
+    ariaBack: "Kembali", ariaSearch: "Cari", ariaFullscreen: "Layar penuh",
+    ariaPrev: "Sebelumnya", ariaNext: "Berikutnya", ariaAutoScroll: "Gulir otomatis", ariaOptions: "Opsi",
+    ariaPause: "Jeda", ariaResume: "Lanjutkan", ariaSlower: "Lebih lambat", ariaFaster: "Lebih cepat",
+    secDisplay: "Layar & kontras", secTypography: "Tipografi & tata letak", secGeneral: "Umum",
+    colorMode: "Tema", thDark: "Gelap", thSlate: "Abu Gelap", thRoseDay: "Rose Terang", thSerenityDay: "Serenity Terang", thPaper: "Kertas", thLight: "Terang",
+    themeLabels: { dark: "Gelap", oled: "OLED Pekat", rose: "Rose Quartz", serenity: "Serenity", slate: "Abu Gelap (LCD)", "rose-light": "Rose Quartz Terang", "serenity-light": "Serenity Terang", sepia: "Kertas Kindle", light: "Terang" },
+    textContrast: "Kontras teks", textContrastHint: "Mengurangi silau huruf terhadap latar agar mata tetap nyaman di layar OLED dan LCD.",
+    blackLift: "Tingkat latar gelap", blackLiftHint: "Sedikit mencerahkan latar hitam pekat untuk mengurangi jejak bayangan saat menggulir di OLED.",
+    strokeWeight: "Ketebalan teks", wLight: "Tipis", wRegular: "Normal", wMedium: "Sedang",
+    letterSpacing: "Jarak antar huruf", letterSpacingHint: "Memberi sedikit ruang antar huruf agar pendaran cahaya tidak saling bertumpuk.",
+    optFocusMode: "Mode fokus", optFocusModeSub: "Meredupkan baris di luar area baca di tengah",
+    nightDimmer: "Peredup malam", fontSize: "Ukuran huruf", typography: "Font",
+    fClassic: "Klasik", fBook: "Buku", fSans: "Sans", fLegible: "Jelas",
+    lineSpacing: "Spasi baris", marginsAlign: "Margin & perataan", mNarrow: "Sempit", mNormal: "Normal", mWide: "Lebar", aLeft: "Kiri", aJustify: "Rata",
+    interfaceLang: "Bahasa", optRest20: "Pengingat istirahat (20-20-20)", optRest20Sub: "Pengingat halus setiap 20 menit untuk mengistirahatkan mata",
     rest20Msg: "20 menit membaca · Istirahatkan mata 20 detik, lihat ke kejauhan",
-    optPagePill: "Tampilkan nomor halaman singkat saat menggulir",
-    optProgressBar: "Garis progres tipis di bawah",
-    optWakeLock: "Biarkan layar tetap menyala",
-    selHighlight: "Sorot",
-    selBookmark: "Tandai",
-    selCopy: "Salin",
-    noChapters: "Bab tidak terdeteksi di PDF ini.",
-    noBookmarks: "Belum ada penanda.",
-    delete: "Hapus",
-    rename: "Ubah nama",
-    exportNotes: "Salin penanda",
-    cancel: "Batal",
-    save: "Simpan",
-    close: "Tutup",
-    viewOriginal: "Lihat asli",
-    adaptDark: "Sesuaikan gelap",
-    modeLiquid: "Cair",
-    modeOriginal: "Asli",
-    scannedNotice: "PDF pindaian · Mode Asli Gelap",
-    modeSwitched: m => (m === "liquid" ? "Mode Cair" : "Mode Asli Gelap"),
-    bookmarkSaved: p => `Penanda disimpan (Hal. ${p})`,
-    quoteCopied: "Kutipan disalin",
-    notesCopied: "Penanda disalin",
-    noNotesToExport: "Belum ada penanda atau sorotan",
-    highlighted: "Disorot",
-    sameParaOnly: "Pilih teks dalam satu paragraf",
-    backToPage: p => `Kembali ke hal. ${p}`,
-    jumpedToPage: p => `Halaman ${p}`,
-    wakeLockOn: "Layar tetap menyala",
-    parsingPage: (p, t) => `Memproses halaman ${p} dari ${t}...`,
-    preparingCover: "Menyiapkan...",
-    importSuccess: (title, t) => `${title} (${t} hal.)`,
-    importError: "PDF ini tidak dapat dibuka.",
-    deleteConfirm: title => `Hapus «${title}» dari perangkat ini?`,
-    deleted: "Dihapus",
-    renamed: "Judul diperbarui",
-    emptyLibrary: "Belum ada buku. Ketuk «Buka PDF» untuk menambah.",
-    fsUnsupported: "Pasang aplikasi dari Chrome untuk layar penuh permanen",
-    footnoteLabel: id => `Catatan ${id}`,
-    tapToZoom: "Ketuk untuk memperbesar",
-    scannedBadge: "Asli"
+    optPagePill: "Tampilkan nomor halaman singkat saat menggulir", optProgressBar: "Garis progres tipis di bawah", optWakeLock: "Biarkan layar tetap menyala",
+    selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin",
+    noChapters: "Daftar bab tidak ditemukan di PDF ini.", noBookmarks: "Belum ada penanda.",
+    delete: "Hapus", rename: "Ubah nama", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
+    viewOriginal: "Lihat asli", adaptDark: "Sesuaikan gelap", modeLiquid: "Teks", modeOriginal: "Asli",
+    bookmarkSaved: p => `Penanda disimpan (Hal. ${p})`, quoteCopied: "Kutipan disalin", notesCopied: "Penanda disalin",
+    noNotesToExport: "Belum ada penanda atau sorotan", sameParaOnly: "Pilih teks dalam satu paragraf",
+    removeHighlightTitle: "Hapus sorotan",
+    previewSample: "Ia membuka buku itu perlahan dan membaca setiap baris dengan tenang. Huruf-hurufnya tampak lembut di latar gelap, nyaman di mata meski dibaca lama.",
+    backToPage: p => `Kembali ke hal. ${p}`, jumpedToPage: p => `Halaman ${p}`,
+    parsingPage: (p, t) => `Memproses halaman ${p} dari ${t}...`, preparingCover: "Menyiapkan...",
+    importError: "PDF ini tidak dapat dibuka.", deleteConfirm: title => `Hapus “${title}” dari perangkat ini?`,
+    emptyLibrary: "Belum ada buku. Ketuk “Buka PDF” untuk menambah.",
+    fsUnsupported: "Instal aplikasi dari Chrome untuk layar penuh permanen",
+    footnoteLabel: id => `Catatan ${id}`, tapToZoom: "Ketuk untuk memperbesar", scannedBadge: "Asli"
   },
   en: {
-    yourLibrary: "Library",
-    installApp: "Install",
-    addPdfBtn: "Open PDF",
-    resumeTag: "Continue reading",
+    yourLibrary: "Library", installApp: "Install", addPdfBtn: "Open PDF", resumeTag: "Continue reading",
+    settingsTitle: "Settings", resetDefaults: "Reset",
     booksCount: n => (n === 1 ? "1 book" : `${n} books`),
-    pagesShort: n => `${n} pgs`,
-    pageShort: p => `Pg. ${p}`,
-    pageOf: (p, t) => `Pg. ${p} / ${t}`,
-    timeLeft: m => (m >= 60 ? `~${Math.floor(m / 60)}h ${m % 60}m left` : `~${m} min left`),
-    outline: "Outline",
-    tabChapters: "Chapters",
-    tabBookmarks: "Bookmarks",
-    searchPlaceholder: "Search...",
-    secDisplay: "Display & contrast",
-    secTypography: "Typography & layout",
-    secGeneral: "General",
-    colorMode: "Theme",
-    thDark: "Dark",
-    thSlate: "Slate",
-    thRoseDay: "Rose day",
-    thPaper: "Paper",
-    thLight: "Light",
-    themeLabels: {
-      dark: "M3 Dark",
-      oled: "Pure OLED",
-      rose: "Rose Quartz",
-      serenity: "Serenity",
-      slate: "LCD Slate",
-      "rose-light": "Rose Quartz day",
-      sepia: "Paper",
-      light: "M3 Light"
-    },
-    textContrast: "Text contrast",
-    textContrastHint: "Lowers letter luminance against the background to prevent OLED/LCD halation glare.",
-    blackLift: "Dark background lift",
-    blackLiftHint: "Gently lifts pure black to eliminate OLED scroll smearing and soften contrast.",
-    strokeWeight: "Optical text weight",
-    wLight: "Light",
-    wRegular: "Regular",
-    wMedium: "Medium",
-    letterSpacing: "Letter spacing",
-    letterSpacingHint: "Slightly widens spacing between characters so ocular halation does not merge.",
-    optFocusMode: "Focus mode (peripheral mask)",
-    optFocusModeSub: "Dims surrounding lines outside the center reading band to prevent pattern glare",
-    focusOn: "Focus mode on",
-    focusOff: "Focus mode off",
-    nightDimmer: "Night dimmer",
-    fontSize: "Font size",
-    typography: "Font",
-    fClassic: "Classic",
-    fBook: "Book",
-    fSans: "Sans",
-    fLegible: "Legible",
-    lineSpacing: "Line spacing",
-    marginsAlign: "Margins & alignment",
-    mNarrow: "Narrow",
-    mNormal: "Normal",
-    mWide: "Wide",
-    aLeft: "Left",
-    aJustify: "Justify",
-    interfaceLang: "Language",
-    optRest20: "Rest reminder (20-20-20)",
-    optRest20Sub: "Quiet reminder every 20 min to relax eye focus",
+    pagesShort: n => (n === 1 ? "1 pg" : `${n} pgs`), pageShort: p => `Pg. ${p}`, pageOf: (p, t) => `Pg. ${p} / ${t}`,
+    timeLeft: m => fmtTimeLeft(m, "h", "m", " left"),
+    quote: s => `“${s}”`,
+    outline: "Outline", tabChapters: "Chapters", tabBookmarks: "Bookmarks", searchPlaceholder: "Search...",
+    ariaBack: "Back", ariaSearch: "Search", ariaFullscreen: "Fullscreen",
+    ariaPrev: "Previous", ariaNext: "Next", ariaAutoScroll: "Auto-scroll", ariaOptions: "Options",
+    ariaPause: "Pause", ariaResume: "Resume", ariaSlower: "Slower", ariaFaster: "Faster",
+    secDisplay: "Display & contrast", secTypography: "Typography & layout", secGeneral: "General",
+    colorMode: "Theme", thDark: "Dark", thSlate: "Slate", thRoseDay: "Rose day", thSerenityDay: "Serenity day", thPaper: "Paper", thLight: "Light",
+    themeLabels: { dark: "Dark", oled: "Pure OLED", rose: "Rose Quartz", serenity: "Serenity", slate: "LCD Slate", "rose-light": "Rose Quartz day", "serenity-light": "Serenity day", sepia: "Kindle Paper", light: "Light" },
+    textContrast: "Text contrast", textContrastHint: "Lowers letter luminance against the background to prevent OLED/LCD halation glare.",
+    blackLift: "Dark background lift", blackLiftHint: "Gently lifts pure black to eliminate OLED scroll smearing and soften contrast.",
+    strokeWeight: "Optical text weight", wLight: "Light", wRegular: "Regular", wMedium: "Medium",
+    letterSpacing: "Letter spacing", letterSpacingHint: "Slightly widens spacing between characters so ocular halation does not merge.",
+    optFocusMode: "Focus mode", optFocusModeSub: "Dims lines outside the center reading band",
+    nightDimmer: "Night dimmer", fontSize: "Font size", typography: "Font",
+    fClassic: "Classic", fBook: "Book", fSans: "Sans", fLegible: "Legible",
+    lineSpacing: "Line spacing", marginsAlign: "Margins & alignment", mNarrow: "Narrow", mNormal: "Normal", mWide: "Wide", aLeft: "Left", aJustify: "Justify",
+    interfaceLang: "Language", optRest20: "Rest reminder (20-20-20)", optRest20Sub: "Quiet reminder every 20 min to relax eye focus",
     rest20Msg: "20 min reading · Rest your eyes 20s looking far away",
-    optPagePill: "Show brief page count when scrolling",
-    optProgressBar: "Subtle bottom progress line",
-    optWakeLock: "Keep screen awake",
-    selHighlight: "Highlight",
-    selBookmark: "Bookmark",
-    selCopy: "Copy",
-    noChapters: "No chapters detected in this PDF.",
-    noBookmarks: "No saved bookmarks.",
-    delete: "Delete",
-    rename: "Rename",
-    exportNotes: "Copy bookmarks",
-    cancel: "Cancel",
-    save: "Save",
-    close: "Close",
-    viewOriginal: "Show original",
-    adaptDark: "Adapt to dark",
-    modeLiquid: "Liquid",
-    modeOriginal: "Original",
-    scannedNotice: "Scanned PDF · Original Dark Mode",
-    modeSwitched: m => (m === "liquid" ? "Liquid Mode" : "Original Dark Mode"),
-    bookmarkSaved: p => `Bookmark saved (Pg. ${p})`,
-    quoteCopied: "Quote copied",
-    notesCopied: "Bookmarks copied",
-    noNotesToExport: "No bookmarks or highlights yet",
-    highlighted: "Highlighted",
-    sameParaOnly: "Select text within one paragraph",
-    backToPage: p => `Back to pg. ${p}`,
-    jumpedToPage: p => `Page ${p}`,
-    wakeLockOn: "Screen stays awake",
-    parsingPage: (p, t) => `Processing page ${p} of ${t}...`,
-    preparingCover: "Preparing...",
-    importSuccess: (title, t) => `${title} (${t} pgs)`,
-    importError: "Could not open this PDF.",
-    deleteConfirm: title => `Delete “${title}” from this device?`,
-    deleted: "Deleted",
-    renamed: "Title updated",
+    optPagePill: "Show brief page count when scrolling", optProgressBar: "Subtle bottom progress line", optWakeLock: "Keep screen awake",
+    selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy",
+    noChapters: "No chapters detected in this PDF.", noBookmarks: "No saved bookmarks.",
+    delete: "Delete", rename: "Rename", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
+    viewOriginal: "Show original", adaptDark: "Adapt to dark", modeLiquid: "Liquid", modeOriginal: "Original",
+    bookmarkSaved: p => `Bookmark saved (Pg. ${p})`, quoteCopied: "Quote copied", notesCopied: "Bookmarks copied",
+    noNotesToExport: "No bookmarks or highlights yet", sameParaOnly: "Select text within one paragraph",
+    removeHighlightTitle: "Remove highlight",
+    previewSample: "He opened the book slowly and lingered over the lines. Each word rested calmly on the dark page, easy on the eyes through the quiet evening.",
+    backToPage: p => `Back to pg. ${p}`, jumpedToPage: p => `Page ${p}`,
+    parsingPage: (p, t) => `Processing page ${p} of ${t}...`, preparingCover: "Preparing...",
+    importError: "Could not open this PDF.", deleteConfirm: title => `Delete “${title}” from this device?`,
     emptyLibrary: "No books yet. Tap “Open PDF” to add one.",
     fsUnsupported: "Install the app from Chrome for permanent fullscreen",
-    footnoteLabel: id => `Footnote ${id}`,
-    tapToZoom: "Tap to zoom",
-    scannedBadge: "Original"
+    footnoteLabel: id => `Footnote ${id}`, tapToZoom: "Tap to zoom", scannedBadge: "Original"
   }
 };
 
-/* ================= REAL OPTICAL CONTRAST ENGINE (OLED & LCD) ================= */
-// Base surface & full-luminance ink endpoints per theme (R, G, B)
+/* ================= OPTICAL CONTRAST ENGINE (OLED, LCD & KINDLE PAPER) ================= */
 const THEME_OPTICS = {
-  dark:         { dark: true,  bg: [17, 19, 24],    liftMax: [31, 34, 41],    inkMin: [122, 125, 134], inkMax: [226, 226, 233] },
-  oled:         { dark: true,  bg: [0, 0, 0],       liftMax: [22, 24, 30],    inkMin: [112, 115, 124], inkMax: [220, 221, 228] },
-  rose:         { dark: true,  bg: [24, 20, 22],    liftMax: [40, 33, 36],    inkMin: [138, 126, 130], inkMax: [236, 223, 226] },
-  serenity:     { dark: true,  bg: [19, 23, 31],    liftMax: [33, 39, 50],    inkMin: [124, 132, 146], inkMax: [224, 230, 242] },
-  slate:        { dark: true,  bg: [29, 33, 39],    liftMax: [44, 49, 57],    inkMin: [134, 138, 146], inkMax: [224, 226, 232] },
-  "rose-light": { dark: false, bg: [247, 240, 241], liftMax: [247, 240, 241], inkMin: [104, 92, 95],   inkMax: [32, 24, 26] },
-  sepia:        { dark: false, bg: [244, 239, 226], liftMax: [244, 239, 226], inkMin: [106, 97, 83],   inkMax: [34, 28, 19] },
-  light:        { dark: false, bg: [249, 249, 255], liftMax: [249, 249, 255], inkMin: [96, 99, 108],   inkMax: [22, 25, 30] }
+  dark:             { dark: true,  bg: [17, 19, 24],    liftMax: [31, 34, 41],    inkMin: [122, 125, 134], inkMax: [226, 226, 233] },
+  oled:             { dark: true,  bg: [0, 0, 0],       liftMax: [22, 24, 30],    inkMin: [112, 115, 124], inkMax: [220, 221, 228] },
+  rose:             { dark: true,  bg: [24, 20, 22],    liftMax: [40, 33, 36],    inkMin: [142, 130, 134], inkMax: [240, 228, 230] },
+  serenity:         { dark: true,  bg: [19, 23, 31],    liftMax: [33, 39, 50],    inkMin: [128, 136, 150], inkMax: [228, 234, 246] },
+  slate:            { dark: true,  bg: [29, 33, 39],    liftMax: [44, 49, 57],    inkMin: [134, 138, 146], inkMax: [224, 226, 232] },
+  "rose-light":     { dark: false, bg: [247, 239, 240], liftMax: [247, 239, 240], inkMin: [96, 82, 86],    inkMax: [30, 21, 24] },
+  "serenity-light": { dark: false, bg: [238, 242, 248], liftMax: [238, 242, 248], inkMin: [80, 92, 108],   inkMax: [21, 30, 42] },
+  sepia:            { dark: false, bg: [237, 234, 226], liftMax: [237, 234, 226], inkMin: [92, 90, 86],    inkMax: [31, 30, 28] },
+  light:            { dark: false, bg: [249, 249, 255], liftMax: [249, 249, 255], inkMin: [94, 97, 106],   inkMax: [22, 25, 30] }
 };
 
-function lerpRgb(a, b, f) {
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * f),
-    Math.round(a[1] + (b[1] - a[1]) * f),
-    Math.round(a[2] + (b[2] - a[2]) * f)
-  ];
-}
+const lerpRgb = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+const rgbHex = rgb => "#" + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
+const relLum = rgb => rgb.reduce((s, v, i) => {
+  const c = v / 255;
+  return s + [0.2126, 0.7152, 0.0722][i] * (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+}, 0);
+const contrastRatio = (a, b) => { const [l1, l2] = [relLum(a), relLum(b)]; return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
 
-function rgbHex(rgb) {
-  return "#" + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
-}
+/* ================= ATOMIC INDEXEDDB LAYER ================= */
+let dbPromise = null;
+const getDB = () => dbPromise || (dbPromise = new Promise((res, rej) => {
+  const req = indexedDB.open("teduh_db_v1", 1);
+  req.onupgradeneeded = () => {
+    ["books", "blobs"].forEach(s => { if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s, { keyPath: "id" }); });
+  };
+  req.onsuccess = () => res(req.result);
+  req.onerror = () => { dbPromise = null; rej(req.error); };
+}));
 
-function relLuminance([r, g, b]) {
-  const c = [r, g, b].map(v => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  });
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-}
-
-function contrastRatio(rgb1, rgb2) {
-  const l1 = relLuminance(rgb1);
-  const l2 = relLuminance(rgb2);
-  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-}
-
-/* ================= INDEXEDDB PERSISTENT LIBRARY ================= */
-const DB_NAME = "teduh_db_v1";
-const DB_VERSION = 1;
-
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains("books")) db.createObjectStore("books", { keyPath: "id" });
-      if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs", { keyPath: "id" });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+async function dbOp(stores, mode, fn) {
+  const db = await getDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(stores, mode);
+    let result;
+    const out = fn(tx);
+    if (out && "onsuccess" in out) out.onsuccess = () => { result = out.result; };
+    tx.oncomplete = () => res(result);
+    tx.onerror = () => rej(tx.error || out?.error);
+    tx.onabort = () => rej(tx.error || new Error("IndexedDB transaction aborted"));
   });
 }
 
-async function dbGetAllBooks() {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("books", "readonly");
-    const req = tx.objectStore("books").getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
-  });
-}
+const dbGetAllBooks = () => dbOp("books", "readonly", tx => tx.objectStore("books").getAll()).then(r => r || []);
+const dbGetBook = id => dbOp("books", "readonly", tx => tx.objectStore("books").get(id));
+const dbPutBook = rec => dbOp("books", "readwrite", tx => tx.objectStore("books").put(rec));
+const dbPutBookWithBlob = (rec, data) => dbOp(["books", "blobs"], "readwrite", tx => {
+  tx.objectStore("books").put(rec);
+  tx.objectStore("blobs").put({ id: rec.id, data });
+});
+const dbGetBlob = id => dbOp("blobs", "readonly", tx => tx.objectStore("blobs").get(id)).then(r => r?.data || null);
+const dbDeleteBook = id => dbOp(["books", "blobs"], "readwrite", tx => { tx.objectStore("books").delete(id); tx.objectStore("blobs").delete(id); });
 
-async function dbGetBook(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("books", "readonly");
-    const req = tx.objectStore("books").get(id);
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => reject(req.error);
-  });
-}
+/* ================= STATE & PREFS ================= */
+const $ = id => document.getElementById(id);
+const escAttr = s => esc(s).replace(/'/g, "&#39;");
 
-async function dbPutBook(bookRecord) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("books", "readwrite");
-    tx.objectStore("books").put(bookRecord);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function dbPutBlob(id, arrayBuffer) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("blobs", "readwrite");
-    tx.objectStore("blobs").put({ id, data: arrayBuffer });
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function dbGetBlob(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("blobs", "readonly");
-    const req = tx.objectStore("blobs").get(id);
-    req.onsuccess = () => resolve(req.result ? req.result.data : null);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function dbDeleteBook(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(["books", "blobs"], "readwrite");
-    tx.objectStore("books").delete(id);
-    tx.objectStore("blobs").delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-/* ================= PREFS & STATE ================= */
 const FONT_MAP = {
   classic: '"Newsreader", Georgia, "Liberation Serif", "Times New Roman", serif',
   literata: '"Literata", "Palatino Linotype", "Book Antiqua", Georgia, serif',
@@ -450,254 +196,136 @@ const FONT_MAP = {
   legible: 'Verdana, "Segoe UI", system-ui, sans-serif'
 };
 
-const rawNavLang = (navigator.language || "es").toLowerCase();
-const detectedLang = rawNavLang.startsWith("es")
-  ? "es"
-  : (rawNavLang.startsWith("id") || rawNavLang.startsWith("in"))
-    ? "id"
-    : "en";
-
+const navLang = (navigator.language || "es").toLowerCase();
 const DEFAULT_PREFS = {
-  lang: detectedLang,
-  theme: "dark",
-  contrast: 68,       // Calibrated non-glaring OLED/LCD text intensity (~7.2:1 default)
-  blackLift: 0,       // Optional dark background lift (0..100%)
-  strokeWeight: 400,  // 300 | 400 | 500
-  letterSpacing: 15,  // thousandths of em (0..80 -> 0.000em..0.080em)
-  focusMode: false,   // Peripheral reading band occlusion
-  dimmer: 100,        // 30..100%
-  fontSize: 20,
-  fontFamily: "classic",
-  lineHeight: 162,
-  margin: 22,
-  align: "left",
-  rest20: false,
-  showPill: true,
-  showProgress: true,
-  wakeLock: false
+  lang: navLang.startsWith("es") ? "es" : (navLang.startsWith("id") || navLang.startsWith("in")) ? "id" : "en",
+  theme: "dark", contrast: 68, blackLift: 0, strokeWeight: 400, letterSpacing: 15,
+  focusMode: false, dimmer: 100, fontSize: 20, fontFamily: "classic",
+  lineHeight: 162, margin: 22, align: "left", rest20: false, showPill: true, showProgress: true, wakeLock: false
 };
 
-let prefs = loadPrefs();
-let libraryBooks = [];
-let activeRecord = null;
-let activeViewMode = "liquid";
-let activePdfDoc = null;
-let origObserver = null;
-let pageAnchors = [];
-let currentPage = 1;
-let lastKnownPage = 1;
-let currentChapterTitle = "";
-let activeDrawerTab = "toc";
-let hudOpen = false;
-let hudOpenedAtY = 0;
-let pillTimer = null;
-let toastTimer = null;
-let undoScrollY = null;
-let wakeLockSentinel = null;
-let searchHits = [];
-let searchIndex = -1;
-let autoScrollActive = false;
-let autoScrollSpeed = 1.0;
-let autoScrollRaf = null;
-let lastFrameTs = 0;
-let deferredInstallPrompt = null;
-let restTimerId = null;
+let prefs = (() => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem("teduh_prefs_v1") || "{}") }; } catch { return { ...DEFAULT_PREFS }; } })();
+const savePrefs = () => { try { localStorage.setItem("teduh_prefs_v1", JSON.stringify(prefs)); } catch {} };
+const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; return typeof v === "function" ? v(...args) : (v ?? key); };
 
-function t(key, ...args) {
-  const dict = I18N[prefs.lang] || I18N.es;
-  const val = dict[key];
-  return typeof val === "function" ? val(...args) : (val ?? key);
-}
+let libraryBooks = [], activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
+let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
+let hudOpen = false, hudOpenedAtY = 0, pillTimer = null, toastTimer = null, undoScrollY = null;
+let wakeLockSentinel = null, restTimerId = null, searchHits = [], searchIndex = -1, deferredInstallPrompt = null;
+let autoScrollActive = false, autoScrollPaused = false, autoScrollTouchHold = false, autoScrollSpeed = 1.0, autoScrollRaf = null, lastFrameTs = 0, touchResumeTimer = null;
 
-function loadPrefs() {
-  try {
-    return Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem("teduh_prefs_v1") || "{}"));
-  } catch {
-    return Object.assign({}, DEFAULT_PREFS);
+const syncSlider = el => {
+  const min = +el.min || 0, max = +el.max || 100;
+  el.style.setProperty("--slider-pct", (max > min ? ((+el.value - min) / (max - min)) * 100 : 0).toFixed(1) + "%");
+};
+
+/* ================= PRESERVE EXACT READING PARAGRAPH ON REFLOW ================= */
+function preserveReadingAnchor(mutateFn) {
+  if (document.body.dataset.view !== "reader" || activeViewMode !== "liquid") { mutateFn(); return; }
+  let anchorEl = null, anchorTop = 0;
+  for (const el of $("reader-wrap").children) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 70) { anchorEl = el; anchorTop = r.top; break; }
   }
+  isReflowing = true;
+  mutateFn();
+  if (anchorEl) {
+    const delta = anchorEl.getBoundingClientRect().top - anchorTop;
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+  }
+  requestAnimationFrame(() => { isReflowing = false; });
 }
 
-function savePrefs() {
-  try { localStorage.setItem("teduh_prefs_v1", JSON.stringify(prefs)); } catch {}
-}
-
-/* ================= DOM REFERENCES ================= */
-const readerWrap = document.getElementById("reader-wrap");
-const originalWrap = document.getElementById("original-wrap");
-const resumeContainer = document.getElementById("resume-container");
-const booksGrid = document.getElementById("books-grid");
-const libCount = document.getElementById("lib-count");
-const pagePill = document.getElementById("page-pill");
-const pillPageText = document.getElementById("pill-page-text");
-const pillPctText = document.getElementById("pill-pct-text");
-const thinProgressFill = document.getElementById("thin-progress-fill");
-const hudBookTitle = document.getElementById("hud-book-title");
-const hudChapterSub = document.getElementById("hud-chapter-sub");
-const pageScrubber = document.getElementById("page-scrubber");
-const scrubCur = document.getElementById("scrub-cur");
-const scrubTotal = document.getElementById("scrub-total");
-const readingStats = document.getElementById("reading-stats");
-const btnViewMode = document.getElementById("btn-view-mode");
-const backdrop = document.getElementById("backdrop");
-const outlineDrawer = document.getElementById("outline-drawer");
-const drawerBody = document.getElementById("drawer-body");
-const settingsSheet = document.getElementById("settings-sheet");
-const searchBar = document.getElementById("search-bar");
-const searchInput = document.getElementById("search-input");
-const searchCount = document.getElementById("search-count");
-const toastEl = document.getElementById("toast");
-const toastMsg = document.getElementById("toast-msg");
-const toastAction = document.getElementById("toast-action");
-const modalOverlay = document.getElementById("modal-overlay");
-const modalCard = document.getElementById("modal-card");
-const selectionBar = document.getElementById("selection-bar");
-const autoScrollPill = document.getElementById("autoscroll-pill");
-const asSpeedLabel = document.getElementById("as-speed-label");
-const pdfLoader = document.getElementById("pdf-loader");
-const pdfLoaderText = document.getElementById("pdf-loader-text");
-const pdfFileInput = document.getElementById("pdf-file-input");
-
-function syncSliderTrack(inputEl) {
-  const min = Number(inputEl.min || 0);
-  const max = Number(inputEl.max || 100);
-  const val = Number(inputEl.value || 0);
-  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-  inputEl.style.setProperty("--slider-pct", pct.toFixed(1) + "%");
-}
-
-/* ================= APPLY PREFS, OPTICS & I18N ================= */
+/* ================= APPLY PREFS, OPTICS & I18N (DECOUPLED FOR 60FPS SLIDERS) ================= */
 function applyLanguage() {
   document.documentElement.lang = prefs.lang;
   document.querySelectorAll("[data-i18n]").forEach(el => {
-    const key = el.getAttribute("data-i18n");
-    if (I18N[prefs.lang][key] && typeof I18N[prefs.lang][key] === "string") {
-      el.textContent = I18N[prefs.lang][key];
-    }
+    const v = I18N[prefs.lang][el.dataset.i18n];
+    if (typeof v === "string") el.textContent = v;
   });
-  searchInput.placeholder = t("searchPlaceholder");
-  document.getElementById("btn-lang-toggle").textContent = prefs.lang.toUpperCase();
-  document.querySelectorAll("#lang-seg button").forEach(b => {
-    b.classList.toggle("active", b.dataset.lang === prefs.lang);
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => {
+    const v = I18N[prefs.lang][el.dataset.i18nAria];
+    if (typeof v === "string") el.setAttribute("aria-label", v);
   });
-  if (document.body.dataset.view === "library") renderLibrary();
-  else if (activeRecord) {
-    updateReadingTelemetry(false);
-    updateModeChip();
+  $("search-input").placeholder = t("searchPlaceholder");
+  $("btn-lang-toggle").textContent = prefs.lang.toUpperCase();
+  $("val-theme").textContent = (I18N[prefs.lang] || I18N.es).themeLabels[prefs.theme] || "";
+  $("as-toggle").setAttribute("aria-label", t(autoScrollPaused ? "ariaResume" : "ariaPause"));
+  document.querySelectorAll("#lang-seg button").forEach(b => b.classList.toggle("active", b.dataset.lang === prefs.lang));
+
+  // Refresh dynamic rendered chrome in Reader if open
+  if (activeRecord) {
+    $("reader-wrap").querySelectorAll("[data-dyn-pages]").forEach(el => { el.textContent = t("pagesShort", +el.dataset.dynPages); });
+    $("reader-wrap").querySelectorAll("[data-dyn-zoom]").forEach(el => { el.textContent = t("tapToZoom"); });
+    $("original-wrap").querySelectorAll(".orig-page-loading").forEach(el => { el.textContent = t("pageShort", +el.closest(".orig-page-slot")?.dataset.page || 1); });
   }
-}
 
-function applyOpticalContrast() {
-  const root = document.documentElement;
-  const opt = THEME_OPTICS[prefs.theme] || THEME_OPTICS.dark;
-
-  // Lift dark surface if user adjusts black-level slider (eliminates OLED smearing / harsh black)
-  const liftFactor = opt.dark ? (prefs.blackLift / 100) : 0;
-  const bgRgb = lerpRgb(opt.bg, opt.liftMax, liftFactor);
-
-  // Independently attenuate text luminance from soft (~4.6:1) to full (~12+:1)
-  const cFactor = (prefs.contrast - 35) / 65; // 0..1
-  const inkRgb = lerpRgb(opt.inkMin, opt.inkMax, cFactor);
-  const headingRgb = lerpRgb(inkRgb, opt.inkMax, 0.35);
-  const mutedRgb = lerpRgb(bgRgb, inkRgb, 0.65);
-
-  const ratio = contrastRatio(bgRgb, inkRgb);
-  const bgHex = rgbHex(bgRgb);
-
-  root.style.setProperty("--reader-bg", bgHex);
-  root.style.setProperty("--reader-bg-rgb", `${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}`);
-  root.style.setProperty("--reader-ink", rgbHex(inkRgb));
-  root.style.setProperty("--reader-heading", rgbHex(headingRgb));
-  root.style.setProperty("--reader-muted", rgbHex(mutedRgb));
-  root.style.setProperty("--reader-weight", String(prefs.strokeWeight));
-  root.style.setProperty("--letter-spacing", (prefs.letterSpacing / 1000).toFixed(3) + "em");
-
-  document.getElementById("meta-theme-color").setAttribute("content", bgHex);
-  document.getElementById("val-contrast").textContent = `${ratio.toFixed(1)}:1`;
-
-  const liftGroup = document.getElementById("black-lift-group");
-  liftGroup.classList.toggle("hidden", !opt.dark);
-  document.getElementById("val-black-lift").textContent = `${prefs.blackLift}%`;
+  if (document.body.dataset.view === "library") renderLibrary();
+  else if (activeRecord) { updateReadingTelemetry(false); updateModeChip(); }
+  if ($("settings-sheet").classList.contains("open")) updateSettingsPreview();
 }
 
 function applyPrefs() {
   const root = document.documentElement;
   root.setAttribute("data-theme", prefs.theme);
 
-  applyOpticalContrast();
+  const opt = THEME_OPTICS[prefs.theme] || THEME_OPTICS.dark;
+  const bgRgb = lerpRgb(opt.bg, opt.liftMax, opt.dark ? prefs.blackLift / 100 : 0);
+  const inkRgb = lerpRgb(opt.inkMin, opt.inkMax, (prefs.contrast - 35) / 65);
+  const bgHex = rgbHex(bgRgb);
 
+  root.style.setProperty("--reader-bg", bgHex);
+  root.style.setProperty("--reader-bg-rgb", bgRgb.join(", "));
+  root.style.setProperty("--reader-ink", rgbHex(inkRgb));
+  root.style.setProperty("--reader-heading", rgbHex(lerpRgb(inkRgb, opt.inkMax, 0.35)));
+  root.style.setProperty("--reader-muted", rgbHex(lerpRgb(bgRgb, inkRgb, 0.65)));
+  root.style.setProperty("--reader-weight", String(prefs.strokeWeight));
+  root.style.setProperty("--letter-spacing", (prefs.letterSpacing / 1000).toFixed(3) + "em");
   root.style.setProperty("--dimmer", ((100 - prefs.dimmer) / 100).toFixed(2));
   root.style.setProperty("--font-size", prefs.fontSize + "px");
+  root.style.setProperty("--preview-lines", prefs.fontSize >= 25 ? "2" : "3");
   root.style.setProperty("--font-family", FONT_MAP[prefs.fontFamily] || FONT_MAP.classic);
   root.style.setProperty("--line-height", (prefs.lineHeight / 100).toFixed(2));
   root.style.setProperty("--pad-x", prefs.margin + "px");
   root.style.setProperty("--text-align", prefs.align);
   root.style.setProperty("--hyphens", prefs.align === "justify" ? "auto" : "none");
+  $("meta-theme-color").setAttribute("content", bgHex);
+
   document.body.classList.toggle("hide-progress", !prefs.showProgress);
   document.body.classList.toggle("focus-mode", !!prefs.focusMode);
-  document.getElementById("btn-focus-quick").classList.toggle("active", !!prefs.focusMode);
+  $("btn-focus-quick").classList.toggle("active", !!prefs.focusMode);
+  $("black-lift-group").classList.toggle("hidden", !opt.dark);
 
-  const rLs = document.getElementById("range-ls");
-  rLs.value = prefs.letterSpacing;
-  syncSliderTrack(rLs);
-  document.getElementById("val-ls").textContent = prefs.letterSpacing === 0 ? "0 em" : `+${(prefs.letterSpacing / 1000).toFixed(3)} em`;
-  document.getElementById("chk-focus").checked = !!prefs.focusMode;
+  $("val-theme").textContent = (I18N[prefs.lang] || I18N.es).themeLabels[prefs.theme] || "";
+  $("val-contrast").textContent = `${contrastRatio(bgRgb, inkRgb).toFixed(1)}:1`;
+  $("val-black-lift").textContent = `${prefs.blackLift}%`;
+  $("val-ls").textContent = prefs.letterSpacing ? `+${(prefs.letterSpacing / 1000).toFixed(3)} em` : "0 em";
+  $("val-dimmer").textContent = `${prefs.dimmer}%`;
+  $("val-size").textContent = `${prefs.fontSize} px`;
+  $("val-lh").textContent = (prefs.lineHeight / 100).toFixed(2);
 
-  const labels = (I18N[prefs.lang] || I18N.es).themeLabels;
-  document.getElementById("val-theme").textContent = labels[prefs.theme] || labels.dark;
-  document.querySelectorAll("#theme-grid .theme-swatch").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.theme === prefs.theme);
-  });
+  [["range-contrast", prefs.contrast], ["range-black-lift", prefs.blackLift], ["range-ls", prefs.letterSpacing],
+   ["range-dimmer", prefs.dimmer], ["range-size", prefs.fontSize], ["range-lh", prefs.lineHeight]]
+    .forEach(([id, v]) => { $(id).value = v; syncSlider($(id)); });
 
-  const rContrast = document.getElementById("range-contrast");
-  rContrast.value = prefs.contrast;
-  syncSliderTrack(rContrast);
-
-  const rLift = document.getElementById("range-black-lift");
-  rLift.value = prefs.blackLift;
-  syncSliderTrack(rLift);
-
-  const rDimmer = document.getElementById("range-dimmer");
-  rDimmer.value = prefs.dimmer;
-  syncSliderTrack(rDimmer);
-  document.getElementById("val-dimmer").textContent = prefs.dimmer + "%";
-
-  const rSize = document.getElementById("range-size");
-  rSize.value = prefs.fontSize;
-  syncSliderTrack(rSize);
-  document.getElementById("val-size").textContent = prefs.fontSize + " px";
-
-  const rLh = document.getElementById("range-lh");
-  rLh.value = prefs.lineHeight;
-  syncSliderTrack(rLh);
-  document.getElementById("val-lh").textContent = (prefs.lineHeight / 100).toFixed(2);
-
-  document.querySelectorAll("#weight-seg button").forEach(b => b.classList.toggle("active", Number(b.dataset.weight) === prefs.strokeWeight));
+  document.querySelectorAll("#theme-grid .theme-swatch").forEach(b => b.classList.toggle("active", b.dataset.theme === prefs.theme));
+  document.querySelectorAll("#weight-seg button").forEach(b => b.classList.toggle("active", +b.dataset.weight === prefs.strokeWeight));
   document.querySelectorAll("#font-seg button").forEach(b => b.classList.toggle("active", b.dataset.font === prefs.fontFamily));
-  document.querySelectorAll("#margin-seg button").forEach(b => b.classList.toggle("active", Number(b.dataset.margin) === prefs.margin));
+  document.querySelectorAll("#margin-seg button").forEach(b => b.classList.toggle("active", +b.dataset.margin === prefs.margin));
   document.querySelectorAll("#align-seg button").forEach(b => b.classList.toggle("active", b.dataset.align === prefs.align));
 
-  document.getElementById("chk-rest20").checked = prefs.rest20;
-  document.getElementById("chk-pill").checked = prefs.showPill;
-  document.getElementById("chk-progress").checked = prefs.showProgress;
-  document.getElementById("chk-wakelock").checked = prefs.wakeLock;
-
-  applyLanguage();
-  syncWakeLock();
-  syncRestTimer();
+  $("chk-focus").checked = !!prefs.focusMode;
+  $("chk-rest20").checked = !!prefs.rest20;
+  $("chk-pill").checked = !!prefs.showPill;
+  $("chk-progress").checked = !!prefs.showProgress;
+  $("chk-wakelock").checked = !!prefs.wakeLock;
 }
 
-/* ================= 20-20-20 VISUAL REST REMINDER ================= */
 function syncRestTimer() {
-  if (restTimerId) {
-    clearInterval(restTimerId);
-    restTimerId = null;
-  }
-  if (!prefs.rest20) return;
-  restTimerId = setInterval(() => {
-    if (document.body.dataset.view === "reader" && document.visibilityState === "visible") {
-      showToast(t("rest20Msg"), t("close"), () => {});
-    }
-  }, 20 * 60 * 1000);
+  clearInterval(restTimerId);
+  restTimerId = prefs.rest20 ? setInterval(() => {
+    if (document.body.dataset.view === "reader" && document.visibilityState === "visible") showToast(t("rest20Msg"), t("close"), () => {});
+  }, 20 * 60 * 1000) : null;
 }
 
 async function syncWakeLock() {
@@ -714,376 +342,602 @@ async function syncWakeLock() {
 }
 document.addEventListener("visibilitychange", syncWakeLock);
 
-/* ================= FULLSCREEN API ================= */
-function isFullscreen() {
-  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+/* ================= FULLSCREEN ================= */
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+async function exitFullscreen() {
+  try {
+    if (document.exitFullscreen) await document.exitFullscreen();
+    else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+  } catch {}
 }
-
 function syncFullscreenIcon() {
   const fs = isFullscreen();
-  document.getElementById("icon-fs-enter").classList.toggle("hidden", fs);
-  document.getElementById("icon-fs-exit").classList.toggle("hidden", !fs);
-  document.getElementById("btn-fullscreen").classList.toggle("active", fs);
+  $("icon-fs-enter").classList.toggle("hidden", fs);
+  $("icon-fs-exit").classList.toggle("hidden", !fs);
+  $("btn-fullscreen").classList.toggle("active", fs);
 }
-
-async function toggleFullscreen() {
+$("btn-fullscreen").addEventListener("click", async () => {
   try {
     if (!isFullscreen()) {
       const el = document.documentElement;
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
       else showToast(t("fsUnsupported"));
-    } else {
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-    }
-  } catch {
-    showToast(t("fsUnsupported"));
-  }
+    } else await exitFullscreen();
+  } catch { showToast(t("fsUnsupported")); }
   syncFullscreenIcon();
-}
-
+});
 document.addEventListener("fullscreenchange", syncFullscreenIcon);
 document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
-document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
 
-/* ================= LIBRARY SEEDING & RENDERING ================= */
+/* ================= MODAL / SHEET / DRAWER + REAL SWIPE GESTURES & AIRTIGHT SCROLL LOCK ================= */
+function syncBodyLock() {
+  const locked = $("outline-drawer").classList.contains("open") || $("settings-sheet").classList.contains("open") || $("modal-overlay").classList.contains("open");
+  document.documentElement.classList.toggle("scroll-locked", locked);
+  document.body.classList.toggle("scroll-locked", locked);
+}
+
+function clearSelectionBar() {
+  window.getSelection()?.removeAllRanges();
+  $("selection-bar").classList.remove("show");
+}
+
+function pushOverlayHistoryIfLibrary() {
+  if (document.body.dataset.view === "library" && !history.state?.overlay) {
+    history.pushState({ view: "library", overlay: true }, "");
+  }
+}
+
+function getVisibleReadingSnippet() {
+  if (document.body.dataset.view !== "reader" || activeViewMode !== "liquid") return "";
+  const parts = [];
+  let len = 0;
+  for (const p of $("reader-wrap").querySelectorAll("p")) {
+    const r = p.getBoundingClientRect();
+    if (r.bottom > 85 && r.top < window.innerHeight * 0.75) {
+      const txt = p.textContent.replace(/\s+/g, " ").trim();
+      if (txt.length >= 25) {
+        parts.push(txt);
+        len += txt.length;
+        if (len >= 220) break;
+      }
+    }
+  }
+  return parts.join(" ").slice(0, 280);
+}
+
+function updateSettingsPreview() {
+  $("preview-text").textContent = getVisibleReadingSnippet() || t("previewSample");
+}
+
+function closeModal() {
+  $("modal-overlay").classList.remove("open");
+  syncBodyLock();
+}
+
+function closeAllOverlays() {
+  $("outline-drawer").classList.remove("open");
+  $("settings-sheet").classList.remove("open");
+  $("backdrop").classList.remove("open", "sheet-preview");
+  $("outline-drawer").style.transform = "";
+  $("settings-sheet").style.transform = "";
+  syncBodyLock();
+}
+
+function closeTopmostOverlay() {
+  if ($("modal-overlay").classList.contains("open")) { closeModal(); return true; }
+  if ($("outline-drawer").classList.contains("open") || $("settings-sheet").classList.contains("open")) { closeAllOverlays(); return true; }
+  if ($("search-bar").classList.contains("open")) { closeSearch(); return true; }
+  return false;
+}
+
+function openOutline() {
+  clearSelectionBar();
+  $("settings-sheet").classList.remove("open");
+  renderDrawerContent();
+  $("outline-drawer").classList.add("open");
+  $("backdrop").classList.remove("sheet-preview");
+  $("backdrop").classList.add("open");
+  syncBodyLock();
+}
+
+function openSettings() {
+  clearSelectionBar();
+  pushOverlayHistoryIfLibrary();
+  $("outline-drawer").classList.remove("open");
+  updateSettingsPreview();
+  $("settings-sheet").classList.add("open");
+  $("backdrop").classList.toggle("sheet-preview", document.body.dataset.view === "reader");
+  $("backdrop").classList.add("open");
+  syncBodyLock();
+}
+
+$("backdrop").addEventListener("click", closeAllOverlays);
+$("backdrop").addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+
+// Strict touch boundary lock for modal overlay (iOS Safari + Android Chrome)
+(function bindModalScrollLock() {
+  const overlay = $("modal-overlay"), card = $("modal-card");
+  let lastY = 0;
+  overlay.addEventListener("touchstart", e => { if (e.touches.length === 1) lastY = e.touches[0].clientY; }, { passive: true });
+  overlay.addEventListener("touchmove", e => {
+    if (!overlay.classList.contains("open") || e.touches.length !== 1) return;
+    if (!e.target.closest("#modal-card")) { if (e.cancelable) e.preventDefault(); return; }
+    const stepY = e.touches[0].clientY - lastY;
+    lastY = e.touches[0].clientY;
+    const atTop = card.scrollTop <= 0;
+    const atBottom = card.scrollTop + card.clientHeight >= card.scrollHeight - 1;
+    if ((atTop && stepY > 0) || (atBottom && stepY < 0) || card.scrollHeight <= card.clientHeight) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+})();
+
+// Swipe-down to dismiss Settings Bottom Sheet + strict boundary lock so background never scrolls
+(function bindSheetSwipe() {
+  const sheet = $("settings-sheet"), scrollBox = $("sheet-scroll");
+  let startX = 0, startY = 0, lastY = 0, startT = 0, dy = 0, tracking = false, dragging = false, onHandle = false, startedAtTop = false;
+
+  sheet.addEventListener("touchstart", e => {
+    if (!sheet.classList.contains("open") || e.touches.length !== 1) return;
+    if (e.target.closest("input[type='range'], button, a, label")) return;
+    onHandle = !!e.target.closest("#sheet-drag-zone");
+    startedAtTop = scrollBox.scrollTop <= 0;
+    startX = e.touches[0].clientX;
+    startY = lastY = e.touches[0].clientY;
+    startT = Date.now();
+    dy = 0; dragging = false; tracking = true;
+  }, { passive: true });
+
+  sheet.addEventListener("touchmove", e => {
+    if (!tracking || e.touches.length !== 1) return;
+    const curX = e.touches[0].clientX - startX;
+    const curY = e.touches[0].clientY - startY;
+    const stepY = e.touches[0].clientY - lastY;
+    lastY = e.touches[0].clientY;
+
+    // Allow horizontal scroll inside theme-rail without triggering sheet drag
+    if (!dragging && !onHandle && Math.abs(curX) > Math.abs(curY) && Math.abs(curX) > 6) {
+      tracking = false;
+      return;
+    }
+
+    const atTop = scrollBox.scrollTop <= 0;
+    const atBottom = scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 1;
+
+    if (dragging) {
+      dy = Math.max(0, curY);
+      if (e.cancelable) e.preventDefault();
+      sheet.style.transform = `translateY(${dy}px)`;
+      return;
+    }
+
+    if (onHandle || (startedAtTop && atTop)) {
+      if (curY > 6) {
+        dy = curY;
+        dragging = true;
+        if (e.cancelable) e.preventDefault();
+        sheet.classList.add("is-dragging");
+        sheet.style.transform = `translateY(${dy}px)`;
+      } else if (onHandle && e.cancelable) {
+        e.preventDefault();
+      } else if (curY < -4) {
+        startedAtTop = false;
+      }
+    } else if ((atTop && stepY > 0) || (atBottom && stepY < 0)) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+
+  const endDrag = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!dragging) return;
+    dragging = false;
+    sheet.classList.remove("is-dragging");
+    const velocity = dy / Math.max(1, Date.now() - startT);
+    if (dy > 85 || (dy > 30 && velocity > 0.45)) closeAllOverlays();
+    else sheet.style.transform = "";
+  };
+  sheet.addEventListener("touchend", endDrag);
+  sheet.addEventListener("touchcancel", endDrag);
+})();
+
+// Swipe-left to dismiss Outline Navigation Drawer + vertical scroll boundary lock
+(function bindDrawerSwipe() {
+  const drawer = $("outline-drawer"), body = $("drawer-body");
+  let startX = 0, startY = 0, lastY = 0, startT = 0, dx = 0, tracking = false, locked = false;
+
+  drawer.addEventListener("touchstart", e => {
+    if (!drawer.classList.contains("open") || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = lastY = e.touches[0].clientY;
+    startT = Date.now();
+    dx = 0; tracking = true; locked = false;
+  }, { passive: true });
+
+  drawer.addEventListener("touchmove", e => {
+    if (!tracking || e.touches.length !== 1) return;
+    const curX = e.touches[0].clientX - startX;
+    const curY = Math.abs(e.touches[0].clientY - startY);
+    const stepY = e.touches[0].clientY - lastY;
+    lastY = e.touches[0].clientY;
+
+    if (!locked) {
+      if (curY > Math.abs(curX) && curY > 8) {
+        const inBody = !!e.target.closest("#drawer-body");
+        if (!inBody) { if (e.cancelable) e.preventDefault(); return; }
+        const atTop = body.scrollTop <= 0;
+        const atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 1;
+        if ((atTop && stepY > 0) || (atBottom && stepY < 0) || body.scrollHeight <= body.clientHeight) {
+          if (e.cancelable) e.preventDefault();
+        }
+        return;
+      }
+      if (curX < -8) locked = true;
+    }
+    if (locked) {
+      dx = Math.min(0, curX);
+      if (e.cancelable) e.preventDefault();
+      drawer.classList.add("is-dragging");
+      drawer.style.transform = `translateX(${dx}px)`;
+    }
+  }, { passive: false });
+
+  const endDrag = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!locked) return;
+    locked = false;
+    drawer.classList.remove("is-dragging");
+    const velocity = -dx / Math.max(1, Date.now() - startT);
+    if (dx < -75 || (dx < -28 && velocity > 0.45)) closeAllOverlays();
+    else drawer.style.transform = "";
+  };
+  drawer.addEventListener("touchend", endDrag);
+  drawer.addEventListener("touchcancel", endDrag);
+})();
+
+/* ================= LIBRARY ================= */
 async function seedStarterBookIfFirstRun() {
   if (localStorage.getItem("teduh_seeded_v1")) return;
   try {
-    const existing = await dbGetAllBooks();
-    if (existing.length > 0) {
-      localStorage.setItem("teduh_seeded_v1", "1");
-      return;
-    }
+    if ((await dbGetAllBooks()).length > 0) { localStorage.setItem("teduh_seeded_v1", "1"); return; }
     const resp = await fetch("./book_data.json");
     if (!resp.ok) return;
     const data = await resp.json();
-    const coverBlk = (data.blocks || []).find(b => b.type === "cover");
-    const rec = {
-      id: "starter-hechizo",
-      title: data.title || "Hechizo",
-      author: data.author || "Sarah Singleton",
-      totalPages: data.totalPages || 106,
-      totalWords: data.totalWords || 56651,
-      cover: coverBlk ? (coverBlk.img || "") : "",
-      isScanned: false,
-      hasBlob: false,
-      addedAt: Date.now(),
-      lastReadAt: 0,
-      scrollRatio: 0,
-      currentPage: 1,
-      viewMode: "liquid",
-      bookmarks: [],
-      highlights: [],
-      bookData: data
-    };
-    await dbPutBook(rec);
+    await dbPutBook({
+      id: "starter-hechizo", title: data.title || "Hechizo", author: data.author || "Sarah Singleton",
+      totalPages: data.totalPages || 106, totalWords: data.totalWords || 56651,
+      cover: (data.blocks || []).find(b => b.type === "cover")?.img || "",
+      isScanned: false, hasBlob: false, addedAt: Date.now(), lastReadAt: 0,
+      scrollRatio: 0, currentPage: 1, viewMode: "liquid", bookmarks: [], highlights: [], bookData: data
+    });
     localStorage.setItem("teduh_seeded_v1", "1");
   } catch {}
 }
 
 async function refreshLibrary() {
-  libraryBooks = await dbGetAllBooks();
-  libraryBooks.sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
+  libraryBooks = (await dbGetAllBooks()).sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
   renderLibrary();
 }
 
 function renderLibrary() {
-  libCount.textContent = libraryBooks.length ? t("booksCount", libraryBooks.length) : "";
-
+  $("lib-count").textContent = libraryBooks.length ? t("booksCount", libraryBooks.length) : "";
   const recent = libraryBooks.find(b => (b.lastReadAt || 0) > 0);
-  if (recent) {
+  $("resume-container").innerHTML = recent ? (() => {
     const pct = Math.round((recent.scrollRatio || 0) * 100);
-    resumeContainer.innerHTML = `
-      <div class="resume-card" id="resume-card-btn">
-        ${recent.cover
-          ? `<img class="resume-cover" src="${recent.cover}" alt="" />`
-          : `<div class="resume-cover-placeholder">${escapeHtml((recent.title || "P")[0].toUpperCase())}</div>`}
-        <div class="resume-meta">
-          <div class="resume-tag">${escapeHtml(t("resumeTag"))}</div>
-          <div class="resume-title">${escapeHtml(recent.title)}</div>
-          <div class="resume-sub">${escapeHtml(t("pageOf", recent.currentPage || 1, recent.totalPages))} · ${pct}%</div>
-          <div class="m3-linear-track"><div class="m3-linear-fill" style="width:${pct}%;"></div></div>
-        </div>
+    return `<div class="resume-card" id="resume-card-btn" data-book-id="${escAttr(recent.id)}">
+      ${recent.cover ? `<img class="resume-cover" src="${escAttr(recent.cover)}" alt="" />` : `<div class="resume-cover-placeholder">${esc((recent.title || "P")[0].toUpperCase())}</div>`}
+      <div class="resume-meta">
+        <div class="resume-tag">${esc(t("resumeTag"))}</div>
+        <div class="resume-title">${esc(recent.title)}</div>
+        <div class="resume-sub">${esc(t("pageOf", recent.currentPage || 1, recent.totalPages))} · ${pct}%</div>
+        <div class="m3-linear-track"><div class="m3-linear-fill" style="width:${pct}%;"></div></div>
       </div>
-    `;
-    document.getElementById("resume-card-btn").addEventListener("click", () => openBookFromLibrary(recent.id));
-  } else {
-    resumeContainer.innerHTML = "";
-  }
+    </div>`;
+  })() : "";
 
   if (!libraryBooks.length) {
-    booksGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${escapeHtml(t("emptyLibrary"))}</div>`;
+    $("books-grid").innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${esc(t("emptyLibrary"))}</div>`;
     return;
   }
 
-  booksGrid.innerHTML = libraryBooks.map(b => {
+  $("books-grid").innerHTML = libraryBooks.map(b => {
     const pct = Math.round((b.scrollRatio || 0) * 100);
-    return `
-      <article class="book-card" data-book-id="${escapeAttr(b.id)}">
-        <div class="book-thumb-wrap">
-          ${b.cover
-            ? `<img src="${b.cover}" alt="${escapeAttr(b.title)}" loading="lazy" />`
-            : `<div class="book-thumb-fallback">${escapeHtml(b.title)}</div>`}
-          ${b.isScanned ? `<span class="book-mode-badge">${escapeHtml(t("scannedBadge"))}</span>` : ""}
-          ${pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : ""}
-        </div>
-        <button class="book-menu-btn" data-menu-id="${escapeAttr(b.id)}" aria-label="Opciones">⋮</button>
-        <div class="book-card-title">${escapeHtml(b.title)}</div>
-        <div class="book-card-meta">
-          <span>${escapeHtml(b.author || "")}</span>
-          <span>${escapeHtml(t("pagesShort", b.totalPages))}</span>
-        </div>
-      </article>
-    `;
+    return `<article class="book-card" data-book-id="${escAttr(b.id)}">
+      <div class="book-thumb-wrap">
+        ${b.cover ? `<img src="${escAttr(b.cover)}" alt="${escAttr(b.title)}" loading="lazy" />` : `<div class="book-thumb-fallback">${esc(b.title)}</div>`}
+        ${b.isScanned ? `<span class="book-mode-badge">${esc(t("scannedBadge"))}</span>` : ""}
+        ${pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : ""}
+      </div>
+      <button class="book-menu-btn" data-menu-id="${escAttr(b.id)}" aria-label="${escAttr(t("ariaOptions"))}">⋮</button>
+      <div class="book-card-title">${esc(b.title)}</div>
+      <div class="book-card-meta"><span>${esc(b.author || "")}</span><span>${esc(t("pagesShort", b.totalPages))}</span></div>
+    </article>`;
   }).join("");
+}
 
-  booksGrid.querySelectorAll(".book-card").forEach(card => {
-    card.addEventListener("click", e => {
-      if (e.target.closest(".book-menu-btn")) return;
-      openBookFromLibrary(card.dataset.bookId);
-    });
-  });
+// Delegated clicks for Library cards, resume card & menu buttons
+$("resume-container").addEventListener("click", e => {
+  const card = e.target.closest("[data-book-id]");
+  if (card) openBookFromLibrary(card.dataset.bookId);
+});
+$("books-grid").addEventListener("click", e => {
+  const menu = e.target.closest(".book-menu-btn");
+  if (menu) { e.stopPropagation(); openBookMenuModal(menu.dataset.menuId); return; }
+  const card = e.target.closest(".book-card");
+  if (card) openBookFromLibrary(card.dataset.bookId);
+});
 
-  booksGrid.querySelectorAll(".book-menu-btn").forEach(btn => {
-    btn.addEventListener("click", e => {
-      e.stopPropagation();
-      openBookMenuModal(btn.dataset.menuId);
-    });
-  });
+function showDialog(html, onReady) {
+  pushOverlayHistoryIfLibrary();
+  $("modal-card").innerHTML = html;
+  $("modal-overlay").classList.add("open");
+  syncBodyLock();
+  if (onReady) onReady();
 }
 
 function openBookMenuModal(bookId) {
   const rec = libraryBooks.find(b => b.id === bookId);
   if (!rec) return;
-  modalCard.innerHTML = `
-    <h4>${escapeHtml(rec.title)}</h4>
+  showDialog(`
+    <h4>${esc(rec.title)}</h4>
     <div class="dialog-list">
-      <button id="bm-act-rename">${escapeHtml(t("rename"))}</button>
-      <button id="bm-act-export">${escapeHtml(t("exportNotes"))}</button>
-      <button class="danger" id="bm-act-delete">${escapeHtml(t("delete"))}</button>
+      <button id="bm-act-rename">${esc(t("rename"))}</button>
+      <button id="bm-act-export">${esc(t("exportNotes"))}</button>
+      <button class="danger" id="bm-act-delete">${esc(t("delete"))}</button>
     </div>
-    <div class="dialog-actions">
-      <button class="m3-text-btn" id="bm-act-close">${escapeHtml(t("cancel"))}</button>
-    </div>
-  `;
-  modalOverlay.classList.add("open");
-
-  document.getElementById("bm-act-close").addEventListener("click", () => modalOverlay.classList.remove("open"));
-
-  document.getElementById("bm-act-rename").addEventListener("click", () => {
-    modalCard.innerHTML = `
-      <h4>${escapeHtml(t("rename"))}</h4>
-      <input type="text" id="rename-input" value="${escapeAttr(rec.title)}" />
+    <div class="dialog-actions"><button class="m3-text-btn" id="bm-act-close">${esc(t("cancel"))}</button></div>
+  `, () => {
+    $("bm-act-close").onclick = closeModal;
+    $("bm-act-rename").onclick = () => showDialog(`
+      <h4>${esc(t("rename"))}</h4>
+      <input type="text" id="rename-input" value="${escAttr(rec.title)}" />
       <div class="dialog-actions">
-        <button class="m3-text-btn" id="ren-cancel">${escapeHtml(t("cancel"))}</button>
-        <button class="m3-filled-btn" id="ren-save">${escapeHtml(t("save"))}</button>
+        <button class="m3-text-btn" id="ren-cancel">${esc(t("cancel"))}</button>
+        <button class="m3-filled-btn" id="ren-save">${esc(t("save"))}</button>
       </div>
-    `;
-    const inp = document.getElementById("rename-input");
-    inp.focus();
-    inp.select();
-    document.getElementById("ren-cancel").addEventListener("click", () => modalOverlay.classList.remove("open"));
-    document.getElementById("ren-save").addEventListener("click", async () => {
-      const val = inp.value.trim();
-      if (val) {
-        const full = await dbGetBook(rec.id);
-        if (full) {
-          full.title = val;
-          if (full.bookData) full.bookData.title = val;
-          await dbPutBook(full);
-          await refreshLibrary();
-          showToast(t("renamed"));
+    `, () => {
+      const inp = $("rename-input");
+      inp.focus(); inp.select();
+      const submit = async () => {
+        const val = inp.value.trim();
+        if (val) {
+          const full = await dbGetBook(rec.id);
+          if (full) { full.title = val; if (full.bookData) full.bookData.title = val; await dbPutBook(full); await refreshLibrary(); }
         }
-      }
-      modalOverlay.classList.remove("open");
+        closeModal();
+      };
+      $("ren-cancel").onclick = closeModal;
+      $("ren-save").onclick = submit;
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
     });
-  });
 
-  document.getElementById("bm-act-export").addEventListener("click", async () => {
-    const full = await dbGetBook(rec.id);
-    const lines = [];
-    if (full && full.bookmarks && full.bookmarks.length) {
-      full.bookmarks.forEach(bm => lines.push(`[${t("pageShort", bm.page)}] ${bm.snippet}`));
-    }
-    if (full && full.highlights && full.highlights.length) {
-      full.highlights.forEach(hl => lines.push(`«${hl.text}»`));
-    }
-    modalOverlay.classList.remove("open");
-    if (!lines.length) {
-      showToast(t("noNotesToExport"));
-      return;
-    }
-    const out = `${rec.title}\n${"—".repeat(24)}\n` + lines.join("\n\n");
-    try { await navigator.clipboard.writeText(out); } catch {}
-    showToast(t("notesCopied"));
-  });
+    $("bm-act-export").onclick = async () => {
+      const full = await dbGetBook(rec.id);
+      const lines = [
+        ...((full?.bookmarks || []).map(bm => `[${t("pageShort", bm.page)}] ${bm.snippet}`)),
+        ...((full?.highlights || []).map(hl => t("quote", hl.text)))
+      ];
+      closeModal();
+      if (!lines.length) { showToast(t("noNotesToExport")); return; }
+      try { await navigator.clipboard.writeText(`${rec.title}\n${"—".repeat(24)}\n` + lines.join("\n\n")); } catch {}
+      showToast(t("notesCopied"));
+    };
 
-  document.getElementById("bm-act-delete").addEventListener("click", () => {
-    modalCard.innerHTML = `
-      <h4>${escapeHtml(t("delete"))}</h4>
-      <p>${escapeHtml(t("deleteConfirm", rec.title))}</p>
+    $("bm-act-delete").onclick = () => showDialog(`
+      <h4>${esc(t("delete"))}</h4>
+      <p>${esc(t("deleteConfirm", rec.title))}</p>
       <div class="dialog-actions">
-        <button class="m3-text-btn" id="del-cancel">${escapeHtml(t("cancel"))}</button>
-        <button class="m3-danger-btn" id="del-confirm">${escapeHtml(t("delete"))}</button>
+        <button class="m3-text-btn" id="del-cancel">${esc(t("cancel"))}</button>
+        <button class="m3-danger-btn" id="del-confirm">${esc(t("delete"))}</button>
       </div>
-    `;
-    document.getElementById("del-cancel").addEventListener("click", () => modalOverlay.classList.remove("open"));
-    document.getElementById("del-confirm").addEventListener("click", async () => {
-      await dbDeleteBook(rec.id);
-      modalOverlay.classList.remove("open");
-      await refreshLibrary();
-      showToast(t("deleted"));
+    `, () => {
+      $("del-cancel").onclick = closeModal;
+      $("del-confirm").onclick = async () => { await dbDeleteBook(rec.id); closeModal(); await refreshLibrary(); };
     });
   });
 }
 
-/* ================= IMPORTING NEW PDFS ================= */
+/* ================= NON-BLOCKING ONLINE BOOK METADATA ENRICHMENT (OPEN LIBRARY + PDF FALLBACK) ================= */
+const normWords = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 1);
+
+async function blobToDataUrl(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result || ""));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function enrichBookMetadataOnline(bookId, hasEmbeddedCover) {
+  if (!navigator.onLine) return;
+  const rec = await dbGetBook(bookId);
+  if (!rec || !rec.title || rec.title.length < 3) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4500);
+  try {
+    const q = [rec.title, rec.author].filter(Boolean).join(" ").trim();
+    const resp = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3&fields=title,author_name,cover_i`, { signal: ctrl.signal });
+    if (!resp.ok) return;
+    const docs = (await resp.json())?.docs || [];
+    const targetWords = normWords(rec.title);
+    if (!targetWords.length) return;
+
+    const match = docs.find(d => {
+      const cand = normWords(d.title);
+      if (!cand.length) return false;
+      const hits = targetWords.filter(w => cand.includes(w)).length;
+      return hits / targetWords.length >= 0.7 && hits / cand.length >= 0.45;
+    });
+    if (!match) return;
+
+    let changed = false;
+    if (match.title && match.title.length > 1 && rec.title.length > match.title.length + 12) {
+      rec.title = match.title;
+      if (rec.bookData) { rec.bookData.title = match.title; const cb = rec.bookData.blocks?.[0]; if (cb?.type === "cover") cb.title = match.title; }
+      changed = true;
+    }
+    if (match.author_name?.[0] && (!rec.author || normWords(rec.author).sort().join(" ") === normWords(match.author_name[0]).sort().join(" "))) {
+      rec.author = match.author_name[0];
+      if (rec.bookData) { rec.bookData.author = rec.author; const cb = rec.bookData.blocks?.[0]; if (cb?.type === "cover") cb.author = rec.author; }
+      changed = true;
+    }
+    if (match.cover_i && !hasEmbeddedCover) {
+      const cResp = await fetch(`https://covers.openlibrary.org/b/id/${match.cover_i}-M.jpg?default=false`, { signal: ctrl.signal });
+      if (cResp.ok) {
+        const dataUrl = await blobToDataUrl(await cResp.blob());
+        if (dataUrl.startsWith("data:image/")) {
+          rec.cover = dataUrl;
+          const cb = rec.bookData?.blocks?.[0];
+          if (cb?.type === "cover") cb.img = dataUrl;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) return;
+    // Re-read before writing so scroll progress made during fetch is never overwritten
+    const latest = (await dbGetBook(rec.id)) || rec;
+    latest.title = rec.title; latest.author = rec.author; latest.cover = rec.cover;
+    if (latest.bookData) {
+      latest.bookData.title = rec.title; latest.bookData.author = rec.author;
+      const cb = latest.bookData.blocks?.[0];
+      if (cb?.type === "cover") { cb.title = rec.title; cb.author = rec.author; cb.img = rec.cover; }
+    }
+    await dbPutBook(latest);
+    if (activeRecord?.id === latest.id) {
+      activeRecord.title = latest.title; activeRecord.author = latest.author; activeRecord.cover = latest.cover;
+      $("hud-book-title").textContent = latest.title;
+      document.title = latest.title;
+      const covEl = $("reader-wrap").querySelector(".book-cover");
+      if (covEl) {
+        const img = covEl.querySelector("img") || Object.assign(document.createElement("img"), { dataset: { zoom: "cover" } });
+        if (latest.cover) { img.src = latest.cover; img.alt = latest.title; img.dataset.zoom = "cover"; if (!img.parentNode) covEl.prepend(img); }
+        const ct = covEl.querySelector(".cover-title"); if (ct) ct.textContent = latest.title;
+        const ca = covEl.querySelector(".cover-author"); if (ca && latest.author) { ca.removeAttribute("data-dyn-pages"); ca.textContent = latest.author; }
+      }
+    }
+    if (document.body.dataset.view === "library") await refreshLibrary();
+  } catch {} finally { clearTimeout(timer); }
+}
+
+/* ================= IMPORT PDFS (ATOMIC STORAGE + M3 PROGRESS BAR) ================= */
 async function importPdfFiles(fileList) {
   const files = Array.from(fileList || []).filter(f => f && f.name.toLowerCase().endsWith(".pdf"));
   if (!files.length) return;
-
-  pdfLoader.classList.add("open");
+  $("pdf-loader").classList.add("open");
+  $("pdf-loader-fill").style.width = "0%";
   let lastOpenedId = null;
 
   for (const file of files) {
     try {
-      pdfLoaderText.textContent = t("preparingCover");
+      $("pdf-loader-text").textContent = t("preparingCover");
       const buffer = await file.arrayBuffer();
       const parsed = await parsePdfFile(buffer, file.name, (p, total, stage) => {
-        pdfLoaderText.textContent = stage === "cover" ? t("preparingCover") : t("parsingPage", p, total);
+        $("pdf-loader-text").textContent = stage === "cover" ? t("preparingCover") : t("parsingPage", p, total);
+        $("pdf-loader-fill").style.width = stage === "cover" ? "8%" : `${Math.round((p / Math.max(1, total)) * 100)}%`;
       });
-
       const id = "pdf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-      const rec = {
-        id,
-        title: parsed.title,
-        author: parsed.author,
-        totalPages: parsed.totalPages,
-        totalWords: parsed.totalWords,
-        cover: parsed.cover,
-        isScanned: parsed.isScanned,
-        hasBlob: true,
-        addedAt: Date.now(),
-        lastReadAt: Date.now(),
-        scrollRatio: 0,
-        currentPage: 1,
-        viewMode: parsed.isScanned ? "original" : "liquid",
-        bookmarks: [],
-        highlights: [],
-        bookData: parsed
-      };
-
-      await dbPutBook(rec);
-      await dbPutBlob(id, buffer);
+      await dbPutBookWithBlob({
+        id, title: parsed.title, author: parsed.author, totalPages: parsed.totalPages,
+        totalWords: parsed.totalWords, cover: parsed.cover, isScanned: parsed.isScanned,
+        hasBlob: true, addedAt: Date.now(), lastReadAt: Date.now(), scrollRatio: 0, currentPage: 1,
+        viewMode: parsed.isScanned ? "original" : "liquid", bookmarks: [], highlights: [], bookData: parsed
+      }, buffer);
       lastOpenedId = id;
-      showToast(t("importSuccess", rec.title, rec.totalPages));
+      enrichBookMetadataOnline(id, parsed.hasEmbeddedCover);
     } catch (err) {
       console.error(err);
       showToast(t("importError"));
     }
   }
-
-  pdfLoader.classList.remove("open");
+  $("pdf-loader").classList.remove("open");
   await refreshLibrary();
   if (files.length === 1 && lastOpenedId) openBookFromLibrary(lastOpenedId);
 }
 
-document.getElementById("btn-lib-add-pdf").addEventListener("click", () => {
-  pdfFileInput.value = "";
-  pdfFileInput.click();
-});
-pdfFileInput.addEventListener("change", e => {
-  if (e.target.files && e.target.files.length) importPdfFiles(e.target.files);
-});
+$("btn-lib-add-pdf").addEventListener("click", () => { $("pdf-file-input").value = ""; $("pdf-file-input").click(); });
+$("pdf-file-input").addEventListener("change", e => { if (e.target.files?.length) importPdfFiles(e.target.files); });
 window.addEventListener("dragover", e => e.preventDefault());
-window.addEventListener("drop", e => {
-  e.preventDefault();
-  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) importPdfFiles(e.dataTransfer.files);
-});
-
+window.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) importPdfFiles(e.dataTransfer.files); });
 if ("launchQueue" in window) {
-  window.launchQueue.setConsumer(async launchParams => {
-    if (!launchParams.files || !launchParams.files.length) return;
-    const files = [];
-    for (const handle of launchParams.files) {
-      try { files.push(await handle.getFile()); } catch {}
-    }
-    if (files.length) importPdfFiles(files);
+  window.launchQueue.setConsumer(async lp => {
+    const fs = [];
+    for (const h of lp.files || []) { try { fs.push(await h.getFile()); } catch {} }
+    if (fs.length) importPdfFiles(fs);
   });
 }
 
-/* ================= OPEN & RENDER BOOK IN READER ================= */
+/* ================= READER VIEW & DUAL MODE ================= */
 async function openBookFromLibrary(bookId) {
   const rec = await dbGetBook(bookId);
   if (!rec) return;
+  const alreadyInReader = document.body.dataset.view === "reader";
+  stopAutoScroll();
+  setHudOpen(false);
+  closeAllOverlays();
+  closeModal();
 
   activeRecord = rec;
   activeRecord.lastReadAt = Date.now();
   await dbPutBook(activeRecord);
 
   document.body.setAttribute("data-view", "reader");
-  history.pushState({ view: "reader", id: bookId }, "");
+  if (!alreadyInReader) history.pushState({ view: "reader", id: bookId }, "");
+  else history.replaceState({ view: "reader", id: bookId }, "");
 
   activeViewMode = (rec.viewMode === "original" && rec.hasBlob) ? "original" : "liquid";
-  hudBookTitle.textContent = rec.title;
+  origZoom = 1;
+  $("hud-book-title").textContent = rec.title;
   document.title = rec.title;
-  pageScrubber.max = rec.totalPages;
-  scrubTotal.textContent = rec.totalPages;
+  $("page-scrubber").max = rec.totalPages;
+  $("scrub-total").textContent = rec.totalPages;
   updateModeChip();
-
   await mountActiveReadingMode();
-
-  if (rec.isScanned && activeViewMode === "original") {
-    showToast(t("scannedNotice"));
-  }
 }
 
 async function closeReaderToLibrary(fromPopState = false) {
+  mountToken++;
   stopAutoScroll();
   setHudOpen(false);
   closeAllOverlays();
-  if (isFullscreen()) {
-    try { await document.exitFullscreen(); } catch {}
-  }
+  closeModal();
+  if (isFullscreen()) await exitFullscreen();
   await cleanupOriginalPdf();
   document.body.setAttribute("data-view", "library");
   document.title = "Teduh";
   window.scrollTo(0, 0);
   activeRecord = null;
-  if (!fromPopState && history.state && history.state.view === "reader") history.back();
+  if (!fromPopState && history.state?.view === "reader") history.back();
   await refreshLibrary();
 }
 
-document.getElementById("btn-back-lib").addEventListener("click", () => closeReaderToLibrary(false));
+$("btn-back-lib").addEventListener("click", () => closeReaderToLibrary(false));
 
 window.addEventListener("popstate", () => {
-  if (modalOverlay.classList.contains("open")) {
-    modalOverlay.classList.remove("open");
-    history.pushState({ view: document.body.dataset.view }, "");
-    return;
-  }
-  if (outlineDrawer.classList.contains("open") || settingsSheet.classList.contains("open")) {
-    closeAllOverlays();
-    history.pushState({ view: document.body.dataset.view }, "");
+  if (closeTopmostOverlay()) {
+    if (document.body.dataset.view === "reader") history.pushState({ view: "reader", id: activeRecord?.id }, "");
     return;
   }
   if (document.body.dataset.view === "reader") closeReaderToLibrary(true);
 });
 
+window.addEventListener("keydown", e => { if (e.key === "Escape") closeTopmostOverlay(); });
+
 function updateModeChip() {
-  if (!activeRecord || !activeRecord.hasBlob) {
-    btnViewMode.classList.add("hidden");
-    return;
-  }
-  btnViewMode.classList.remove("hidden");
-  btnViewMode.textContent = activeViewMode === "liquid" ? t("modeLiquid") : t("modeOriginal");
-  btnViewMode.classList.toggle("selected", activeViewMode === "original");
+  const show = !!(activeRecord && activeRecord.hasBlob);
+  $("btn-view-mode").classList.toggle("hidden", !show);
+  $("btn-orig-zoom").classList.toggle("hidden", !(show && activeViewMode === "original"));
+  if (!show) return;
+  $("btn-view-mode").textContent = activeViewMode === "liquid" ? t("modeLiquid") : t("modeOriginal");
+  $("btn-view-mode").classList.toggle("selected", activeViewMode === "original");
+  $("btn-orig-zoom").textContent = `${Math.round(origZoom * 100)}%`;
 }
 
-btnViewMode.addEventListener("click", async () => {
-  if (!activeRecord || !activeRecord.hasBlob) return;
+$("btn-view-mode").addEventListener("click", async () => {
+  if (!activeRecord?.hasBlob) return;
   const savedPage = currentPage;
   activeViewMode = activeViewMode === "liquid" ? "original" : "liquid";
   activeRecord.viewMode = activeViewMode;
@@ -1091,37 +945,52 @@ btnViewMode.addEventListener("click", async () => {
   await dbPutBook(activeRecord);
   updateModeChip();
   await mountActiveReadingMode(savedPage);
-  showToast(t("modeSwitched", activeViewMode));
+});
+
+$("btn-orig-zoom").addEventListener("click", () => {
+  const levels = [1, 1.35, 1.75];
+  origZoom = levels[(levels.indexOf(origZoom) + 1) % levels.length];
+  $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
+    s.style.width = `${origZoom * 100}%`;
+    // Force crisp re-render at new target width for already-visible slots
+    if (s.dataset.rendered === "1" && activePdfDoc) {
+      const r = s.getBoundingClientRect();
+      if (r.bottom > -400 && r.top < window.innerHeight + 400) {
+        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth)).catch(() => {});
+      } else {
+        const c = s.querySelector("canvas");
+        c.width = 0; c.height = 0;
+        s.dataset.rendered = "0";
+      }
+    }
+  });
+  updateModeChip();
 });
 
 async function cleanupOriginalPdf() {
   if (origObserver) { origObserver.disconnect(); origObserver = null; }
   if (activePdfDoc) { try { await activePdfDoc.destroy(); } catch {} activePdfDoc = null; }
-  originalWrap.innerHTML = "";
+  $("original-wrap").innerHTML = "";
 }
 
 async function mountActiveReadingMode(forcePage = null) {
+  const token = ++mountToken;
   await cleanupOriginalPdf();
-  clearSearchMarks();
-
-  if (activeViewMode === "original" && activeRecord.hasBlob) {
-    readerWrap.classList.add("hidden");
-    originalWrap.classList.remove("hidden");
-    document.getElementById("btn-search").classList.add("hidden");
-    await renderOriginalDarkStream(forcePage);
-  } else {
-    originalWrap.classList.add("hidden");
-    readerWrap.classList.remove("hidden");
-    document.getElementById("btn-search").classList.remove("hidden");
-    renderLiquidContent(forcePage);
-  }
+  if (token !== mountToken || !activeRecord) return;
+  closeSearch();
+  const isOrig = activeViewMode === "original" && activeRecord.hasBlob;
+  $("reader-wrap").classList.toggle("hidden", isOrig);
+  $("original-wrap").classList.toggle("hidden", !isOrig);
+  $("btn-search").classList.toggle("hidden", isOrig);
+  updateModeChip();
+  if (isOrig) await renderOriginalDarkStream(forcePage, token);
+  else renderLiquidContent(forcePage);
 }
 
-/* ================= RENDER LIQUID CONTENT ================= */
 function renderLiquidContent(forcePage = null) {
   const book = activeRecord.bookData;
   const frag = document.createDocumentFragment();
-  const seenPages = new Set();
+  const seen = new Set();
 
   (book.blocks || []).forEach((b, idx) => {
     let el = null;
@@ -1129,169 +998,152 @@ function renderLiquidContent(forcePage = null) {
       el = document.createElement("section");
       el.className = "book-cover";
       if (b.id) el.id = b.id;
-      el.innerHTML =
-        (b.img ? `<img src="${b.img}" alt="${escapeAttr(b.title)}" data-zoom="cover" />` : "") +
-        `<h1 class="cover-title">${escapeHtml(b.title)}</h1>` +
-        (b.author ? `<div class="cover-author">${escapeHtml(b.author)}</div>` : "");
-    } else if (b.type === "synopsis") {
-      el = document.createElement("p");
-      el.className = "synopsis-p";
-      el.innerHTML = b.html;
+      const authorHtml = b.author
+        ? `<div class="cover-author">${esc(b.author)}</div>`
+        : `<div class="cover-author" data-dyn-pages="${activeRecord.totalPages}">${esc(t("pagesShort", activeRecord.totalPages))}</div>`;
+      el.innerHTML = (b.img ? `<img src="${escAttr(b.img)}" alt="${escAttr(b.title)}" data-zoom="cover" />` : "") +
+        `<h1 class="cover-title">${esc(b.title)}</h1>${authorHtml}`;
     } else if (b.type === "halftitle") {
       el = document.createElement("section");
       el.className = "halftitle-card";
       if (b.id) el.id = b.id;
       const ls = b.lines || [];
-      el.innerHTML =
-        (ls[0] ? `<div class="ht-main">${escapeHtml(ls[0])}</div>` : "") +
-        (ls[1] ? `<div class="ht-sub">${escapeHtml(ls[1])}</div>` : "") +
-        (ls[2] ? `<div class="ht-sub" style="font-size:0.95em;opacity:0.85;">${escapeHtml(ls[2])}</div>` : "") +
-        (ls.slice(3).map(x => `<div class="ht-meta">${escapeHtml(x)}</div>`).join(""));
+      el.innerHTML = (ls[0] ? `<div class="ht-main">${esc(ls[0])}</div>` : "") +
+        (ls[1] ? `<div class="ht-sub">${esc(ls[1])}</div>` : "") +
+        (ls[2] ? `<div class="ht-sub" style="font-size:0.95em;opacity:0.85;">${esc(ls[2])}</div>` : "") +
+        ls.slice(3).map(x => `<div class="ht-meta">${esc(x)}</div>`).join("");
     } else if (b.type === "chapter") {
-      el = document.createElement("div");
-      el.className = "chapter-heading";
-      if (b.id) el.id = b.id;
-      el.innerHTML = `<h2>${escapeHtml(b.label || b.html)}</h2>`;
+      el = document.createElement("div"); el.className = "chapter-heading"; if (b.id) el.id = b.id;
+      el.innerHTML = `<h2>${esc(b.label || b.html)}</h2>`;
     } else if (b.type === "scene_break") {
-      el = document.createElement("div");
-      el.className = "scene-break";
-      el.setAttribute("aria-hidden", "true");
-      el.textContent = "· · ·";
+      el = document.createElement("div"); el.className = "scene-break"; el.setAttribute("aria-hidden", "true"); el.textContent = "· · ·";
     } else if (b.type === "diagram") {
-      el = document.createElement("figure");
-      el.className = "diagram-figure";
-      el.innerHTML = `<img src="${b.img}" alt="${escapeAttr(b.caption || "")}" data-zoom="diagram" />` +
-        (b.caption ? `<figcaption>${escapeHtml(b.caption)} · ${escapeHtml(t("tapToZoom"))}</figcaption>` : "");
-    } else if (b.type === "manuscript") {
-      el = document.createElement("p");
-      el.className = "manuscript-line";
-      el.innerHTML = b.html;
+      el = document.createElement("figure"); el.className = "diagram-figure";
+      el.innerHTML = `<img src="${escAttr(b.img)}" alt="${escAttr(b.caption || "")}" data-zoom="diagram" />` +
+        (b.caption ? `<figcaption>${esc(b.caption)} · <span data-dyn-zoom="1">${esc(t("tapToZoom"))}</span></figcaption>` : "");
     } else if (b.type === "letter") {
-      el = document.createElement("blockquote");
-      el.className = "letter-card";
-      el.innerHTML = (b.paragraphs || []).map(lp => `<p>${escapeHtml(lp)}</p>`).join("");
-    } else if (b.type === "epigraph") {
-      el = document.createElement("div");
-      el.className = "closing-epigraph";
-      el.innerHTML = b.html;
+      el = document.createElement("blockquote"); el.className = "letter-card";
+      el.innerHTML = (b.paragraphs || []).map(lp => `<p>${esc(lp)}</p>`).join("");
     } else if (b.type === "colophon") {
-      el = document.createElement("section");
-      el.className = "colophon-card";
-      if (b.id) el.id = b.id;
-      const items = b.items || [];
-      let inner = "";
-      items.forEach((it, i) => {
-        if (i === 0) inner += `<div class="col-title">${escapeHtml(it.text)}</div>`;
-        else if (i === 1) inner += `<div class="col-series">${escapeHtml(it.text)}</div>`;
-        else inner += `<div class="col-item" style="${it.italic ? 'font-style:italic;color:var(--reader-ink);margin-top:-0.55rem;' : 'font-weight:500;'}">${escapeHtml(it.text)}</div>`;
-      });
-      el.innerHTML = inner;
+      el = document.createElement("section"); el.className = "colophon-card"; if (b.id) el.id = b.id;
+      el.innerHTML = (b.items || []).map((it, i) => i === 0 ? `<div class="col-title">${esc(it.text)}</div>` : i === 1 ? `<div class="col-series">${esc(it.text)}</div>` : `<div class="col-item" style="${it.italic ? "font-style:italic;color:var(--reader-ink);margin-top:-0.55rem;" : "font-weight:500;"}">${esc(it.text)}</div>`).join("");
     } else if (b.type === "page_marker") {
-      el = document.createElement("span");
-      el.className = "page-anchor";
+      el = document.createElement("span"); el.className = "page-anchor";
     } else {
-      el = document.createElement("p");
-      if (b.cls) el.className = b.cls;
+      el = document.createElement(b.type === "epigraph" ? "div" : "p");
+      el.className = b.type === "synopsis" ? "synopsis-p" : b.type === "manuscript" ? "manuscript-line" : b.type === "epigraph" ? "closing-epigraph" : (b.cls || "");
       el.innerHTML = b.html;
     }
 
     if (el) {
       el.dataset.blockIdx = idx;
-      if (!seenPages.has(b.page)) {
-        el.dataset.page = b.page;
-        seenPages.add(b.page);
-      }
+      if (!seen.has(b.page)) { el.dataset.page = b.page; seen.add(b.page); }
       frag.appendChild(el);
     }
   });
 
-  readerWrap.innerHTML = "";
-  readerWrap.appendChild(frag);
+  $("reader-wrap").innerHTML = "";
+  $("reader-wrap").appendChild(frag);
   restoreHighlights();
-  indexPageAnchors(readerWrap);
-
-  requestAnimationFrame(() => {
-    if (forcePage) {
-      jumpToPage(forcePage, false);
-    } else if (activeRecord.scrollRatio > 0) {
-      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo(0, Math.round(activeRecord.scrollRatio * maxS));
-    } else {
-      window.scrollTo(0, 0);
-    }
-    updateReadingTelemetry(false);
-  });
-}
-
-/* ================= RENDER ORIGINAL DARK PAGE STREAM ================= */
-async function renderOriginalDarkStream(forcePage = null) {
-  const blob = await dbGetBlob(activeRecord.id);
-  if (!blob) { activeViewMode = "liquid"; renderLiquidContent(forcePage); return; }
-
-  activePdfDoc = await openPdfDocument(blob);
-  const total = activePdfDoc.numPages;
-  const firstPage = await activePdfDoc.getPage(1);
-  const vp1 = firstPage.getViewport({ scale: 1 });
-  const aspect = vp1.height / vp1.width;
-  const estWidth = Math.min(window.innerWidth - 16, 844);
-  const estHeight = Math.round(estWidth * aspect);
-
-  const frag = document.createDocumentFragment();
-  for (let p = 1; p <= total; p++) {
-    const slot = document.createElement("div");
-    slot.className = "orig-page-slot";
-    slot.dataset.page = p;
-    slot.style.minHeight = estHeight + "px";
-    slot.innerHTML = `<span class="orig-page-loading">${escapeHtml(t("pageShort", p))}</span><canvas></canvas>`;
-    frag.appendChild(slot);
-  }
-  originalWrap.innerHTML = "";
-  originalWrap.appendChild(frag);
-  indexPageAnchors(originalWrap);
-
-  origObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const slot = entry.target;
-      if (slot.dataset.rendered === "1" || !activePdfDoc) return;
-      slot.dataset.rendered = "1";
-      const pnum = Number(slot.dataset.page);
-      const canvas = slot.querySelector("canvas");
-      const loader = slot.querySelector(".orig-page-loading");
-      const w = Math.max(280, slot.clientWidth || estWidth);
-      renderOriginalPageToCanvas(activePdfDoc, pnum, canvas, w).then(() => {
-        if (loader) loader.remove();
-        slot.style.minHeight = "auto";
-      }).catch(() => {});
-    });
-  }, { rootMargin: "900px 0px" });
-
-  originalWrap.querySelectorAll(".orig-page-slot").forEach(s => origObserver.observe(s));
+  indexPageAnchors($("reader-wrap"));
 
   requestAnimationFrame(() => {
     if (forcePage) jumpToPage(forcePage, false);
-    else if (activeRecord.currentPage > 1) jumpToPage(activeRecord.currentPage, false);
+    else if (activeRecord.scrollRatio > 0) window.scrollTo(0, Math.round(activeRecord.scrollRatio * Math.max(1, document.documentElement.scrollHeight - window.innerHeight)));
     else window.scrollTo(0, 0);
     updateReadingTelemetry(false);
   });
 }
 
+async function renderOriginalDarkStream(forcePage = null, token = mountToken) {
+  let pdfDoc = null;
+  try {
+    const blob = await dbGetBlob(activeRecord.id);
+    if (token !== mountToken || !activeRecord) return;
+    if (!blob) { activeViewMode = "liquid"; updateModeChip(); renderLiquidContent(forcePage); return; }
+
+    pdfDoc = await openPdfDocument(blob);
+    if (token !== mountToken || !activeRecord) { try { await pdfDoc.destroy(); } catch {} return; }
+
+    const p1 = await pdfDoc.getPage(1);
+    const vp1 = p1.getViewport({ scale: 1 });
+    try { p1.cleanup(); } catch {}
+    if (token !== mountToken || !activeRecord) { try { await pdfDoc.destroy(); } catch {} return; }
+
+    activePdfDoc = pdfDoc;
+    const estW = Math.min(window.innerWidth - 16, 844);
+    const estH = Math.round(estW * (vp1.height / vp1.width));
+
+    const frag = document.createDocumentFragment();
+    for (let p = 1; p <= activePdfDoc.numPages; p++) {
+      const slot = document.createElement("div");
+      slot.className = "orig-page-slot";
+      slot.dataset.page = p;
+      slot.dataset.estH = estH;
+      slot.style.minHeight = estH + "px";
+      slot.innerHTML = `<span class="orig-page-loading">${esc(t("pageShort", p))}</span><canvas></canvas>`;
+      frag.appendChild(slot);
+    }
+    $("original-wrap").innerHTML = "";
+    $("original-wrap").appendChild(frag);
+    indexPageAnchors($("original-wrap"));
+
+    // Virtualize canvases: render near viewport, evict far-away pages to prevent mobile GPU OOM
+    origObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const slot = entry.target;
+        const canvas = slot.querySelector("canvas");
+        if (entry.isIntersecting) {
+          if (slot.dataset.rendered === "1" || !activePdfDoc) return;
+          slot.dataset.rendered = "1";
+          renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, Math.max(280, slot.clientWidth || estW))
+            .then(() => {
+              if (token !== mountToken) return;
+              slot.querySelector(".orig-page-loading")?.classList.add("hidden");
+              slot.style.minHeight = "auto";
+            })
+            .catch(() => { slot.dataset.rendered = "0"; });
+        } else if (slot.dataset.rendered === "1") {
+          const h = slot.offsetHeight || +slot.dataset.estH || estH;
+          slot.style.minHeight = h + "px";
+          canvas.width = 0; canvas.height = 0;
+          slot.dataset.rendered = "0";
+          slot.querySelector(".orig-page-loading")?.classList.remove("hidden");
+        }
+      });
+    }, { rootMargin: "1200px 0px" });
+    $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => origObserver.observe(s));
+
+    requestAnimationFrame(() => {
+      if (token !== mountToken) return;
+      if (forcePage) jumpToPage(forcePage, false);
+      else if (activeRecord.currentPage > 1) jumpToPage(activeRecord.currentPage, false);
+      else window.scrollTo(0, 0);
+      updateReadingTelemetry(false);
+    });
+  } catch (err) {
+    console.error(err);
+    if (pdfDoc && pdfDoc !== activePdfDoc) { try { await pdfDoc.destroy(); } catch {} }
+    if (token === mountToken && activeRecord) {
+      activeViewMode = "liquid";
+      $("reader-wrap").classList.remove("hidden");
+      $("original-wrap").classList.add("hidden");
+      $("btn-search").classList.remove("hidden");
+      updateModeChip();
+      renderLiquidContent(forcePage);
+      showToast(t("importError"));
+    }
+  }
+}
+
 function indexPageAnchors(container) {
-  const nodes = container.querySelectorAll("[data-page]");
   const byPage = new Map();
-  nodes.forEach(node => {
-    const p = Number(node.dataset.page);
-    if (p && !byPage.has(p)) byPage.set(p, node);
-  });
-  pageAnchors = Array.from(byPage.entries())
-    .sort((a, b) => a[0] - b[0])
-    .map(([page, el]) => ({ page, el }));
+  container.querySelectorAll("[data-page]").forEach(n => { const p = +n.dataset.page; if (p && !byPage.has(p)) byPage.set(p, n); });
+  pageAnchors = Array.from(byPage.entries()).sort((a, b) => a[0] - b[0]).map(([page, el]) => ({ page, el }));
 }
 
 /* ================= SCROLL TELEMETRY & EPHEMERAL PAGE PILL ================= */
-let scrollRafPending = false;
-let savePosTimer = null;
-let lastScrollY = 0;
+let scrollRaf = false, savePosTimer = null, lastScrollY = 0;
 
 function computeCurrentPage() {
   if (!pageAnchors.length) return 1;
@@ -1299,28 +1151,26 @@ function computeCurrentPage() {
   let lo = 0, hi = pageAnchors.length - 1, ans = 0;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    const top = pageAnchors[mid].el.getBoundingClientRect().top + window.scrollY;
-    if (top <= probeY) { ans = mid; lo = mid + 1; }
-    else { hi = mid - 1; }
+    if (pageAnchors[mid].el.getBoundingClientRect().top + window.scrollY <= probeY) { ans = mid; lo = mid + 1; }
+    else hi = mid - 1;
   }
   return pageAnchors[ans].page;
 }
 
 function chapterForPage(page) {
-  const toc = (activeRecord && activeRecord.bookData && activeRecord.bookData.toc) || [];
   let title = activeRecord ? activeRecord.title : "";
-  for (let i = 0; i < toc.length; i++) {
-    if (toc[i].page <= page) title = toc[i].title;
+  for (const item of activeRecord?.bookData?.toc || []) {
+    if (item.page <= page) title = item.title;
     else break;
   }
   return title;
 }
 
-function showPagePill(durationMs = 1850) {
-  if (!prefs.showPill || hudOpen || document.body.dataset.view !== "reader") return;
-  pagePill.classList.add("visible");
+function showPagePill(ms = 1850) {
+  if (!prefs.showPill || hudOpen || document.body.dataset.view !== "reader" || document.body.classList.contains("scroll-locked")) return;
+  $("page-pill").classList.add("visible");
   clearTimeout(pillTimer);
-  pillTimer = setTimeout(() => pagePill.classList.remove("visible"), durationMs);
+  pillTimer = setTimeout(() => $("page-pill").classList.remove("visible"), ms);
 }
 
 function updateReadingTelemetry(fromScroll) {
@@ -1329,385 +1179,296 @@ function updateReadingTelemetry(fromScroll) {
   const ratio = Math.min(1, Math.max(0, window.scrollY / docH));
   const pct = Math.round(ratio * 100);
   const page = computeCurrentPage();
-  const pageChanged = page !== lastKnownPage;
+  const changed = page !== lastKnownPage;
   currentPage = page;
   currentChapterTitle = chapterForPage(page);
 
-  thinProgressFill.style.width = (ratio * 100).toFixed(2) + "%";
-  pillPageText.textContent = t("pageOf", page, activeRecord.totalPages);
-  pillPctText.textContent = `${pct}%`;
+  $("thin-progress-fill").style.width = (ratio * 100).toFixed(2) + "%";
+  $("pill-page-text").textContent = t("pageOf", page, activeRecord.totalPages);
+  $("pill-pct-text").textContent = `${pct}%`;
 
-  if (fromScroll) {
-    if (pageChanged) showPagePill(2000);
+  if (fromScroll && !isReflowing) {
+    if (changed) showPagePill(2000);
     else if (Math.abs(window.scrollY - lastScrollY) > 55) showPagePill(1300);
   }
   lastKnownPage = page;
   lastScrollY = window.scrollY;
 
-  hudChapterSub.textContent = currentChapterTitle;
-  pageScrubber.value = page;
-  syncSliderTrack(pageScrubber);
-  scrubCur.textContent = t("pageShort", page);
+  $("hud-chapter-sub").textContent = currentChapterTitle;
+  $("page-scrubber").value = page;
+  syncSlider($("page-scrubber"));
+  $("scrub-cur").textContent = t("pageShort", page);
 
   const words = activeRecord.totalWords || 0;
-  if (words > 200 && activeViewMode === "liquid") {
-    const minsLeft = Math.max(1, Math.round((words * (1 - ratio)) / 230));
-    readingStats.innerHTML = `<strong>${pct}%</strong> · ${escapeHtml(t("timeLeft", minsLeft))}`;
-  } else {
-    readingStats.innerHTML = `<strong>${pct}%</strong> · ${escapeHtml(t("pageOf", page, activeRecord.totalPages))}`;
-  }
+  $("reading-stats").innerHTML = (words > 200 && activeViewMode === "liquid")
+    ? `<strong>${pct}%</strong> · ${esc(t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / 230))))}`
+    : `<strong>${pct}%</strong> · ${esc(t("pageOf", page, activeRecord.totalPages))}`;
 
   if (fromScroll) {
     clearTimeout(savePosTimer);
     savePosTimer = setTimeout(() => {
       if (!activeRecord) return;
-      activeRecord.scrollRatio = ratio;
-      activeRecord.currentPage = page;
-      activeRecord.lastReadAt = Date.now();
+      Object.assign(activeRecord, { scrollRatio: ratio, currentPage: page, lastReadAt: Date.now() });
       dbPutBook(activeRecord).catch(() => {});
     }, 550);
   }
 }
 
 window.addEventListener("scroll", () => {
-  if (document.body.dataset.view !== "reader") return;
-  if (!scrollRafPending) {
-    scrollRafPending = true;
-    requestAnimationFrame(() => {
-      scrollRafPending = false;
-      updateReadingTelemetry(true);
-      if (hudOpen && !searchBar.classList.contains("open") && Math.abs(window.scrollY - hudOpenedAtY) > 120) {
-        setHudOpen(false);
-      }
-    });
-  }
+  if (document.body.dataset.view !== "reader" || scrollRaf) return;
+  scrollRaf = true;
+  requestAnimationFrame(() => {
+    scrollRaf = false;
+    updateReadingTelemetry(true);
+    if (!isReflowing && !document.body.classList.contains("scroll-locked") && hudOpen && !$("search-bar").classList.contains("open") && Math.abs(window.scrollY - hudOpenedAtY) > 120) {
+      setHudOpen(false);
+    }
+  });
 }, { passive: true });
 
-/* ================= HUD & OVERLAYS ================= */
+/* ================= HUD, TAP TOGGLE & JUMP UNDO ================= */
 function setHudOpen(open) {
   hudOpen = open;
   document.body.classList.toggle("hud-open", open);
-  if (open) {
-    hudOpenedAtY = window.scrollY;
-    updateReadingTelemetry(false);
-  } else {
-    closeSearch();
-  }
+  if (open) { hudOpenedAtY = window.scrollY; updateReadingTelemetry(false); }
+  else closeSearch();
 }
 
-function closeAllOverlays() {
-  outlineDrawer.classList.remove("open");
-  settingsSheet.classList.remove("open");
-  backdrop.classList.remove("open");
-}
-
-function openOutline() {
-  settingsSheet.classList.remove("open");
-  renderDrawerContent();
-  outlineDrawer.classList.add("open");
-  backdrop.classList.add("open");
-}
-
-function openSettings() {
-  outlineDrawer.classList.remove("open");
-  settingsSheet.classList.add("open");
-  backdrop.classList.add("open");
-}
-
-backdrop.addEventListener("click", closeAllOverlays);
-
-function attachTapToggle(container) {
-  let sx = 0, sy = 0, st = 0;
-  container.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
-  container.addEventListener("click", e => {
-    if (e.target.closest("button, a, img, .fn-ref")) return;
-    const sel = window.getSelection();
-    if (sel && sel.toString().trim().length > 0) return;
-    if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) return;
-    if (Date.now() - st > 450) return;
+[$("reader-wrap"), $("original-wrap")].forEach(box => {
+  let sx = 0, sy = 0, st = 0, hadSel = false;
+  box.addEventListener("pointerdown", e => {
+    sx = e.clientX; sy = e.clientY; st = Date.now();
+    hadSel = !!window.getSelection()?.toString().trim();
+  });
+  box.addEventListener("click", e => {
+    if (e.target.closest("button, a, img, .fn-ref, mark.user-hl")) return;
+    if (hadSel || window.getSelection()?.toString().trim()) return;
+    if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12 || Date.now() - st > 450) return;
     setHudOpen(!hudOpen);
   });
-}
-attachTapToggle(readerWrap);
-attachTapToggle(originalWrap);
+});
 
-/* ================= JUMP WITH UNDO ================= */
+function offerUndoJump(prevY, prevPage, label) {
+  undoScrollY = prevY;
+  showToast(label, t("backToPage", prevPage), () => {
+    if (undoScrollY !== null) { window.scrollTo({ top: undoScrollY, behavior: "smooth" }); undoScrollY = null; }
+  });
+}
+
 function jumpToElement(el, label) {
   if (!el) return;
-  const prevY = window.scrollY;
-  const prevPage = currentPage;
+  const prevY = window.scrollY, prevPage = currentPage;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(() => {
-    window.scrollBy(0, -24);
-    updateReadingTelemetry(false);
-    showPagePill(2000);
-  }, 280);
-  if (Math.abs(prevY - (el.getBoundingClientRect().top + window.scrollY)) > 400) {
-    undoScrollY = prevY;
-    showToast(label || t("jumpedToPage", currentPage), t("backToPage", prevPage), () => {
-      if (undoScrollY !== null) {
-        window.scrollTo({ top: undoScrollY, behavior: "smooth" });
-        undoScrollY = null;
-      }
-    });
-  }
+  setTimeout(() => { window.scrollBy(0, -24); updateReadingTelemetry(false); showPagePill(2000); }, 280);
+  if (Math.abs(prevY - (el.getBoundingClientRect().top + window.scrollY)) > 400) offerUndoJump(prevY, prevPage, label || t("jumpedToPage", currentPage));
 }
 
 function jumpToPage(targetPage, withUndo = true) {
   const entry = pageAnchors.find(a => a.page >= targetPage) || pageAnchors[pageAnchors.length - 1];
   if (!entry) return;
-  const prevY = window.scrollY;
-  const prevPage = currentPage;
-  const targetY = Math.max(0, entry.el.getBoundingClientRect().top + window.scrollY - 24);
-  window.scrollTo({ top: targetY, behavior: "auto" });
+  const prevY = window.scrollY, prevPage = currentPage;
+  window.scrollTo({ top: Math.max(0, entry.el.getBoundingClientRect().top + window.scrollY - 24), behavior: "auto" });
   updateReadingTelemetry(false);
-  if (withUndo && Math.abs(prevPage - targetPage) >= 2) {
-    undoScrollY = prevY;
-    showToast(`${t("jumpedToPage", targetPage)} · ${chapterForPage(targetPage)}`, t("backToPage", prevPage), () => {
-      if (undoScrollY !== null) {
-        window.scrollTo({ top: undoScrollY, behavior: "smooth" });
-        undoScrollY = null;
-      }
-    });
-  }
+  if (withUndo && Math.abs(prevPage - targetPage) >= 2) offerUndoJump(prevY, prevPage, `${t("jumpedToPage", targetPage)} · ${chapterForPage(targetPage)}`);
 }
 
-/* ================= SCRUBBER ================= */
 let scrubStartPage = 1, scrubStartY = 0;
-pageScrubber.addEventListener("pointerdown", () => { scrubStartPage = currentPage; scrubStartY = window.scrollY; });
-pageScrubber.addEventListener("input", () => {
-  const p = Number(pageScrubber.value);
-  syncSliderTrack(pageScrubber);
-  scrubCur.textContent = t("pageShort", p);
-  hudChapterSub.textContent = chapterForPage(p);
+$("page-scrubber").addEventListener("pointerdown", () => { scrubStartPage = currentPage; scrubStartY = window.scrollY; });
+$("page-scrubber").addEventListener("input", e => {
+  const p = +e.target.value;
+  syncSlider(e.target);
+  $("scrub-cur").textContent = t("pageShort", p);
+  $("hud-chapter-sub").textContent = chapterForPage(p);
 });
-pageScrubber.addEventListener("change", () => {
-  const p = Number(pageScrubber.value);
-  const prevY = scrubStartY, prevP = scrubStartPage;
+$("page-scrubber").addEventListener("change", e => {
+  const p = +e.target.value;
   jumpToPage(p, false);
-  if (Math.abs(prevP - p) >= 2) {
-    undoScrollY = prevY;
-    showToast(t("jumpedToPage", p), t("backToPage", prevP), () => {
-      if (undoScrollY !== null) window.scrollTo({ top: undoScrollY, behavior: "smooth" });
-    });
-  }
+  if (Math.abs(scrubStartPage - p) >= 2) offerUndoJump(scrubStartY, scrubStartPage, t("jumpedToPage", p));
 });
 
-/* ================= OUTLINE & BOOKMARKS DRAWER ================= */
-document.getElementById("btn-outline").addEventListener("click", openOutline);
-document.getElementById("btn-close-outline").addEventListener("click", closeAllOverlays);
-
-document.querySelectorAll(".drawer-tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    activeDrawerTab = tab.dataset.tab;
-    document.querySelectorAll(".drawer-tab").forEach(tb => tb.classList.toggle("active", tb === tab));
-    renderDrawerContent();
-  });
-});
+/* ================= OUTLINE, BOOKMARKS & SAFE DOM HIGHLIGHTS ================= */
+$("btn-outline").addEventListener("click", openOutline);
+$("btn-close-outline").addEventListener("click", closeAllOverlays);
+document.querySelectorAll(".drawer-tab").forEach(tab => tab.addEventListener("click", () => {
+  activeDrawerTab = tab.dataset.tab;
+  document.querySelectorAll(".drawer-tab").forEach(tb => tb.classList.toggle("active", tb === tab));
+  renderDrawerContent();
+}));
 
 function renderDrawerContent() {
   if (!activeRecord) return;
+  const body = $("drawer-body");
   if (activeDrawerTab === "toc") {
-    const toc = (activeRecord.bookData && activeRecord.bookData.toc) || [];
-    if (!toc.length) {
-      drawerBody.innerHTML = `<div class="empty-state">${escapeHtml(t("noChapters"))}</div>`;
-      return;
-    }
+    const toc = activeRecord.bookData?.toc || [];
+    if (!toc.length) { body.innerHTML = `<div class="empty-state">${esc(t("noChapters"))}</div>`; return; }
     let activeIdx = 0;
-    toc.forEach((item, i) => { if (item.page <= currentPage) activeIdx = i; });
-    drawerBody.innerHTML = toc.map((item, i) => `
-      <button class="toc-item ${i === activeIdx ? "active" : ""}" data-toc-id="${escapeAttr(item.id || "")}" data-toc-page="${item.page}">
-        <span>${escapeHtml(item.title)}</span>
-        <span class="toc-page">${item.page}</span>
-      </button>
-    `).join("");
-
-    drawerBody.querySelectorAll(".toc-item").forEach(btn => {
-      btn.addEventListener("click", () => {
-        closeAllOverlays();
-        setHudOpen(false);
-        const el = (activeViewMode === "liquid" && btn.dataset.tocId) ? document.getElementById(btn.dataset.tocId) : null;
-        if (el) jumpToElement(el, btn.querySelector("span").textContent);
-        else jumpToPage(Number(btn.dataset.tocPage));
-      });
-    });
+    toc.forEach((it, i) => { if (it.page <= currentPage) activeIdx = i; });
+    body.innerHTML = toc.map((it, i) => `<button class="toc-item ${i === activeIdx ? "active" : ""}" data-toc-id="${escAttr(it.id || "")}" data-toc-page="${it.page}"><span>${esc(it.title)}</span><span class="toc-page">${it.page}</span></button>`).join("");
   } else {
     const bms = activeRecord.bookmarks || [];
-    if (!bms.length) {
-      drawerBody.innerHTML = `<div class="empty-state">${escapeHtml(t("noBookmarks"))}</div>`;
-      return;
-    }
-    drawerBody.innerHTML = bms.map((bm, i) => `
-      <div class="bm-item">
-        <div class="bm-top">
-          <span>${escapeHtml(t("pageShort", bm.page))} · ${escapeHtml(bm.chapter || "")}</span>
-          <button class="bm-del" data-bm-del="${i}">${escapeHtml(t("delete"))}</button>
-        </div>
-        <div class="bm-snippet" data-bm-page="${bm.page}" data-bm-y="${bm.scrollRatio}">${escapeHtml(bm.snippet)}</div>
-      </div>
-    `).join("");
-
-    drawerBody.querySelectorAll(".bm-snippet").forEach(el => {
-      el.addEventListener("click", () => {
-        closeAllOverlays();
-        setHudOpen(false);
-        if (activeViewMode === "original") {
-          jumpToPage(Number(el.dataset.bmPage), false);
-        } else {
-          const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-          window.scrollTo({ top: Math.round(Number(el.dataset.bmY) * maxS), behavior: "smooth" });
-        }
-      });
-    });
-    drawerBody.querySelectorAll(".bm-del").forEach(btn => {
-      btn.addEventListener("click", async () => {
-        bms.splice(Number(btn.dataset.bmDel), 1);
-        activeRecord.bookmarks = bms;
-        await dbPutBook(activeRecord);
-        renderDrawerContent();
-      });
-    });
+    if (!bms.length) { body.innerHTML = `<div class="empty-state">${esc(t("noBookmarks"))}</div>`; return; }
+    body.innerHTML = bms.map((bm, i) => `<div class="bm-item"><div class="bm-top"><span>${esc(t("pageShort", bm.page))} · ${esc(bm.chapter || "")}</span><button class="bm-del" data-bm-del="${i}">${esc(t("delete"))}</button></div><div class="bm-snippet" data-bm-page="${bm.page}" data-bm-y="${bm.scrollRatio}">${esc(bm.snippet)}</div></div>`).join("");
   }
 }
 
-/* ================= BOOKMARKS & TEXT SELECTION ================= */
+// Single delegated listener for Outline TOC & Bookmarks
+$("drawer-body").addEventListener("click", async e => {
+  const tocBtn = e.target.closest(".toc-item");
+  if (tocBtn) {
+    closeAllOverlays(); setHudOpen(false);
+    const el = (activeViewMode === "liquid" && tocBtn.dataset.tocId) ? $(tocBtn.dataset.tocId) : null;
+    if (el) jumpToElement(el, tocBtn.querySelector("span").textContent);
+    else jumpToPage(+tocBtn.dataset.tocPage);
+    return;
+  }
+  const delBtn = e.target.closest(".bm-del");
+  if (delBtn && activeRecord) {
+    activeRecord.bookmarks.splice(+delBtn.dataset.bmDel, 1);
+    await dbPutBook(activeRecord);
+    renderDrawerContent();
+    return;
+  }
+  const snip = e.target.closest(".bm-snippet");
+  if (snip) {
+    closeAllOverlays(); setHudOpen(false);
+    if (activeViewMode === "original") jumpToPage(+snip.dataset.bmPage, false);
+    else window.scrollTo({ top: Math.round(+snip.dataset.bmY * Math.max(1, document.documentElement.scrollHeight - window.innerHeight)), behavior: "smooth" });
+  }
+});
+
 async function addBookmark(customSnippet) {
   if (!activeRecord) return;
-  const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  const ratio = Math.min(1, Math.max(0, window.scrollY / docH));
+  const ratio = Math.min(1, Math.max(0, window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight)));
   let snippet = customSnippet;
   if (!snippet && activeViewMode === "liquid") {
-    for (const p of readerWrap.querySelectorAll("p")) {
+    for (const p of $("reader-wrap").querySelectorAll("p")) {
       const r = p.getBoundingClientRect();
-      if (r.bottom > 80 && r.top < window.innerHeight * 0.55) {
-        snippet = p.textContent.trim().slice(0, 140);
-        break;
-      }
+      if (r.bottom > 80 && r.top < window.innerHeight * 0.55) { snippet = p.textContent.trim().slice(0, 140); break; }
     }
   }
-  snippet = snippet || t("pageShort", currentPage);
   activeRecord.bookmarks = activeRecord.bookmarks || [];
-  activeRecord.bookmarks.unshift({ page: currentPage, chapter: currentChapterTitle, scrollRatio: ratio, snippet });
+  activeRecord.bookmarks.unshift({ page: currentPage, chapter: currentChapterTitle, scrollRatio: ratio, snippet: snippet || t("pageShort", currentPage) });
   await dbPutBook(activeRecord);
   showToast(t("bookmarkSaved", currentPage));
 }
-
-document.getElementById("btn-bookmark").addEventListener("click", () => addBookmark());
+$("btn-bookmark").addEventListener("click", () => addBookmark());
 
 let selTimer = null;
 document.addEventListener("selectionchange", () => {
   clearTimeout(selTimer);
   selTimer = setTimeout(() => {
     const sel = window.getSelection();
-    const txt = sel ? sel.toString().trim() : "";
-    if (document.body.dataset.view === "reader" && txt.length >= 3 && readerWrap.contains(sel.anchorNode)) {
-      selectionBar.classList.add("show");
-    } else {
-      selectionBar.classList.remove("show");
-    }
-  }, 160);
+    const ok = document.body.dataset.view === "reader" && !document.body.classList.contains("scroll-locked") &&
+      (sel?.toString().trim().length || 0) >= 3 && $("reader-wrap").contains(sel.anchorNode);
+    $("selection-bar").classList.toggle("show", ok);
+  }, 150);
 });
 
-document.getElementById("sel-copy").addEventListener("click", async () => {
+$("sel-copy").addEventListener("click", async () => {
   const txt = window.getSelection().toString().trim();
   if (!txt || !activeRecord) return;
-  const citation = `«${txt}» — ${activeRecord.title}, ${t("pageShort", currentPage)}`;
-  try { await navigator.clipboard.writeText(citation); } catch {}
-  window.getSelection().removeAllRanges();
-  selectionBar.classList.remove("show");
+  try { await navigator.clipboard.writeText(`${t("quote", txt)} — ${activeRecord.title}, ${t("pageShort", currentPage)}`); } catch {}
+  clearSelectionBar();
   showToast(t("quoteCopied"));
 });
 
-document.getElementById("sel-bookmark").addEventListener("click", () => {
+$("sel-bookmark").addEventListener("click", () => {
   const txt = window.getSelection().toString().trim();
-  if (!txt) return;
-  addBookmark(txt.slice(0, 160));
-  window.getSelection().removeAllRanges();
-  selectionBar.classList.remove("show");
+  if (txt) addBookmark(txt.slice(0, 160));
+  clearSelectionBar();
 });
 
-document.getElementById("sel-highlight").addEventListener("click", async () => {
+$("sel-highlight").addEventListener("click", async () => {
   const sel = window.getSelection();
-  const txt = sel ? sel.toString().trim() : "";
+  const txt = sel?.toString().trim();
   if (!txt || !sel.rangeCount || !activeRecord) return;
   const range = sel.getRangeAt(0);
-  const p = range.commonAncestorContainer.nodeType === 1
-    ? range.commonAncestorContainer.closest("[data-block-idx]")
-    : range.commonAncestorContainer.parentElement?.closest("[data-block-idx]");
+  const p = (range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement)?.closest("[data-block-idx]");
   if (!p) return;
   try {
     const mark = document.createElement("mark");
     mark.className = "user-hl";
     range.surroundContents(mark);
     activeRecord.highlights = activeRecord.highlights || [];
-    activeRecord.highlights.push({ blockIdx: Number(p.dataset.blockIdx), text: txt });
+    activeRecord.highlights.push({ blockIdx: +p.dataset.blockIdx, text: txt });
     await dbPutBook(activeRecord);
-    showToast(t("highlighted"));
-  } catch {
-    showToast(t("sameParaOnly"));
-  }
-  sel.removeAllRanges();
-  selectionBar.classList.remove("show");
+  } catch { showToast(t("sameParaOnly")); }
+  clearSelectionBar();
 });
 
+// Safe text-node highlight restoration (never corrupts HTML tags or entities)
 function restoreHighlights() {
-  const hls = (activeRecord && activeRecord.highlights) || [];
-  hls.forEach(hl => {
-    const el = readerWrap.querySelector(`[data-block-idx="${hl.blockIdx}"]`);
-    if (!el || !hl.text) return;
-    const esc = hl.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    el.innerHTML = el.innerHTML.replace(new RegExp(esc), `<mark class="user-hl">$&</mark>`);
+  (activeRecord?.highlights || []).forEach(hl => {
+    if (!hl.text) return;
+    const el = $("reader-wrap").querySelector(`[data-block-idx="${hl.blockIdx}"]`);
+    if (!el) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement?.closest(".fn-ref, mark.user-hl")) continue;
+      const idx = node.nodeValue.indexOf(hl.text);
+      if (idx === -1) continue;
+      const range = document.createRange();
+      range.setStart(node, idx);
+      range.setEnd(node, idx + hl.text.length);
+      const mark = document.createElement("mark");
+      mark.className = "user-hl";
+      try { range.surroundContents(mark); } catch {}
+      break;
+    }
   });
 }
 
-/* ================= SEARCH ================= */
-document.getElementById("btn-search").addEventListener("click", () => {
-  searchBar.classList.toggle("open");
-  if (searchBar.classList.contains("open")) searchInput.focus();
+/* ================= SEARCH (MOBILE KEYBOARD-FRIENDLY) ================= */
+$("btn-search").addEventListener("click", () => {
+  $("search-bar").classList.toggle("open");
+  if ($("search-bar").classList.contains("open")) $("search-input").focus();
   else clearSearchMarks();
 });
 
 function closeSearch() {
-  searchBar.classList.remove("open");
+  $("search-bar").classList.remove("open");
   clearSearchMarks();
-  searchInput.value = "";
-  searchCount.textContent = "0 / 0";
+  $("search-input").value = "";
+  $("search-count").textContent = "0 / 0";
 }
-
-document.getElementById("btn-search-close").addEventListener("click", closeSearch);
+$("btn-search-close").addEventListener("click", closeSearch);
 
 function clearSearchMarks() {
-  readerWrap.querySelectorAll("mark.search-hit").forEach(m => {
-    const parent = m.parentNode;
-    parent.replaceChild(document.createTextNode(m.textContent), m);
-    parent.normalize();
+  $("reader-wrap").querySelectorAll("mark.search-hit").forEach(m => {
+    const p = m.parentNode;
+    p.replaceChild(document.createTextNode(m.textContent), m);
+    p.normalize();
   });
-  searchHits = [];
-  searchIndex = -1;
+  searchHits = []; searchIndex = -1;
 }
 
 let searchDebounce = null;
-searchInput.addEventListener("input", () => {
+$("search-input").addEventListener("input", () => {
   clearTimeout(searchDebounce);
-  searchDebounce = setTimeout(() => runSearch(searchInput.value.trim()), 220);
+  searchDebounce = setTimeout(() => runSearch($("search-input").value.trim()), 200);
+});
+$("search-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && searchHits.length) {
+    e.preventDefault();
+    $("search-input").blur();
+    focusSearchHit(searchIndex + 1);
+  }
 });
 
 function runSearch(query) {
   clearSearchMarks();
-  if (query.length < 2) { searchCount.textContent = "0 / 0"; return; }
+  if (query.length < 2) { $("search-count").textContent = "0 / 0"; return; }
   const qLower = query.toLowerCase();
-  const walker = document.createTreeWalker(readerWrap, NodeFilter.SHOW_TEXT, null);
-  const textNodes = [];
-  let node;
-  while ((node = walker.nextNode())) {
-    if (node.parentElement && node.parentElement.closest(".fn-ref")) continue;
-    if (node.nodeValue.toLowerCase().includes(qLower)) textNodes.push(node);
+  const walker = document.createTreeWalker($("reader-wrap"), NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (!n.parentElement?.closest(".fn-ref") && n.nodeValue.toLowerCase().includes(qLower)) nodes.push(n);
   }
-  textNodes.forEach(tn => {
-    const val = tn.nodeValue;
-    const lower = val.toLowerCase();
+  nodes.forEach(tn => {
+    const val = tn.nodeValue, lower = val.toLowerCase(), frag = document.createDocumentFragment();
     let start = 0, idx;
-    const frag = document.createDocumentFragment();
     while ((idx = lower.indexOf(qLower, start)) !== -1) {
       if (idx > start) frag.appendChild(document.createTextNode(val.slice(start, idx)));
       const mark = document.createElement("mark");
@@ -1721,7 +1482,7 @@ function runSearch(query) {
     tn.parentNode.replaceChild(frag, tn);
   });
   if (searchHits.length) focusSearchHit(0);
-  else searchCount.textContent = "0 / 0";
+  else $("search-count").textContent = "0 / 0";
 }
 
 function focusSearchHit(idx) {
@@ -1730,126 +1491,183 @@ function focusSearchHit(idx) {
   searchIndex = (idx + searchHits.length) % searchHits.length;
   const target = searchHits[searchIndex];
   target.classList.add("current");
-  target.scrollIntoView({ behavior: "smooth", block: "center" });
-  searchCount.textContent = `${searchIndex + 1} / ${searchHits.length}`;
+  const top = target.getBoundingClientRect().top + window.scrollY - Math.max(130, window.innerHeight * 0.28);
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  $("search-count").textContent = `${searchIndex + 1} / ${searchHits.length}`;
+}
+$("btn-search-next").addEventListener("click", () => focusSearchHit(searchIndex + 1));
+$("btn-search-prev").addEventListener("click", () => focusSearchHit(searchIndex - 1));
+
+/* ================= DATA-DRIVEN SETTINGS BINDINGS (WITH ANCHOR PRESERVATION) ================= */
+$("btn-settings").addEventListener("click", openSettings);
+$("btn-lib-settings").addEventListener("click", openSettings);
+
+$("btn-reset-prefs").addEventListener("click", () => {
+  preserveReadingAnchor(() => {
+    const keepLang = prefs.lang;
+    prefs = { ...DEFAULT_PREFS, lang: keepLang };
+    applyPrefs();
+    syncWakeLock();
+    syncRestTimer();
+    savePrefs();
+  });
+});
+
+const updatePref = (key, val, reflow = false) => {
+  const fn = () => {
+    prefs[key] = val;
+    applyPrefs();
+    if (key === "lang") applyLanguage();
+    else if (key === "wakeLock") syncWakeLock();
+    else if (key === "rest20") syncRestTimer();
+    savePrefs();
+  };
+  if (reflow) preserveReadingAnchor(fn); else fn();
+};
+
+$("btn-lang-toggle").addEventListener("click", () => {
+  const order = ["es", "id", "en"];
+  updatePref("lang", order[(order.indexOf(prefs.lang) + 1) % order.length], false);
+});
+
+[["range-contrast", "contrast", false], ["range-black-lift", "blackLift", false], ["range-dimmer", "dimmer", false],
+ ["range-ls", "letterSpacing", true], ["range-size", "fontSize", true], ["range-lh", "lineHeight", true]]
+  .forEach(([id, key, reflow]) => $(id).addEventListener("input", e => updatePref(key, +e.target.value, reflow)));
+
+$("btn-font-dec").addEventListener("click", () => updatePref("fontSize", Math.max(14, prefs.fontSize - 1), true));
+$("btn-font-inc").addEventListener("click", () => updatePref("fontSize", Math.min(30, prefs.fontSize + 1), true));
+
+[["#theme-grid .theme-swatch", "theme", "theme", false, false],
+ ["#weight-seg button", "strokeWeight", "weight", true, false],
+ ["#font-seg button", "fontFamily", "font", false, true],
+ ["#margin-seg button", "margin", "margin", true, true],
+ ["#align-seg button", "align", "align", false, true],
+ ["#lang-seg button", "lang", "lang", false, false]]
+  .forEach(([sel, key, dataKey, isNum, reflow]) => {
+    document.querySelectorAll(sel).forEach(b => b.addEventListener("click", () => updatePref(key, isNum ? +b.dataset[dataKey] : b.dataset[dataKey], reflow)));
+  });
+
+[["chk-focus", "focusMode"], ["chk-rest20", "rest20"], ["chk-pill", "showPill"], ["chk-progress", "showProgress"], ["chk-wakelock", "wakeLock"]]
+  .forEach(([id, key]) => $(id).addEventListener("change", e => updatePref(key, e.target.checked, false)));
+
+$("btn-focus-quick").addEventListener("click", () => updatePref("focusMode", !prefs.focusMode, false));
+
+/* ================= SMART AUTO-SCROLL (SUB-PIXEL 120HZ GLIDE + TOUCH PAUSE) ================= */
+const activeScrollEl = () => $(activeViewMode === "original" ? "original-wrap" : "reader-wrap");
+let autoScrollVirtualY = 0, autoScrollNeedsSync = true;
+
+function clearAutoScrollTransform() {
+  $("reader-wrap").style.transform = "";
+  $("original-wrap").style.transform = "";
 }
 
-document.getElementById("btn-search-next").addEventListener("click", () => focusSearchHit(searchIndex + 1));
-document.getElementById("btn-search-prev").addEventListener("click", () => focusSearchHit(searchIndex - 1));
-
-/* ================= SETTINGS CONTROLS ================= */
-document.getElementById("btn-settings").addEventListener("click", openSettings);
-document.getElementById("btn-lib-settings").addEventListener("click", openSettings);
-
-document.getElementById("btn-lang-toggle").addEventListener("click", () => {
-  const order = ["es", "id", "en"];
-  prefs.lang = order[(order.indexOf(prefs.lang) + 1) % order.length];
-  applyPrefs();
-  savePrefs();
-});
-
-document.querySelectorAll("#lang-seg button").forEach(btn => {
-  btn.addEventListener("click", () => { prefs.lang = btn.dataset.lang; applyPrefs(); savePrefs(); });
-});
-
-document.querySelectorAll("#theme-grid .theme-swatch").forEach(btn => {
-  btn.addEventListener("click", () => { prefs.theme = btn.dataset.theme; applyPrefs(); savePrefs(); });
-});
-
-document.getElementById("range-contrast").addEventListener("input", e => { prefs.contrast = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.getElementById("range-black-lift").addEventListener("input", e => { prefs.blackLift = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.getElementById("range-ls").addEventListener("input", e => { prefs.letterSpacing = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.getElementById("chk-focus").addEventListener("change", e => { prefs.focusMode = e.target.checked; applyPrefs(); savePrefs(); });
-document.getElementById("btn-focus-quick").addEventListener("click", () => {
-  prefs.focusMode = !prefs.focusMode;
-  applyPrefs();
-  savePrefs();
-  showToast(prefs.focusMode ? t("focusOn") : t("focusOff"));
-});
-document.getElementById("range-dimmer").addEventListener("input", e => { prefs.dimmer = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.getElementById("range-size").addEventListener("input", e => { prefs.fontSize = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.getElementById("btn-font-dec").addEventListener("click", () => { prefs.fontSize = Math.max(14, prefs.fontSize - 1); applyPrefs(); savePrefs(); });
-document.getElementById("btn-font-inc").addEventListener("click", () => { prefs.fontSize = Math.min(30, prefs.fontSize + 1); applyPrefs(); savePrefs(); });
-
-document.querySelectorAll("#weight-seg button").forEach(b => b.addEventListener("click", () => { prefs.strokeWeight = Number(b.dataset.weight); applyPrefs(); savePrefs(); }));
-document.querySelectorAll("#font-seg button").forEach(b => b.addEventListener("click", () => { prefs.fontFamily = b.dataset.font; applyPrefs(); savePrefs(); }));
-document.getElementById("range-lh").addEventListener("input", e => { prefs.lineHeight = Number(e.target.value); applyPrefs(); savePrefs(); });
-document.querySelectorAll("#margin-seg button").forEach(b => b.addEventListener("click", () => { prefs.margin = Number(b.dataset.margin); applyPrefs(); savePrefs(); }));
-document.querySelectorAll("#align-seg button").forEach(b => b.addEventListener("click", () => { prefs.align = b.dataset.align; applyPrefs(); savePrefs(); }));
-
-document.getElementById("chk-rest20").addEventListener("change", e => { prefs.rest20 = e.target.checked; applyPrefs(); savePrefs(); });
-document.getElementById("chk-pill").addEventListener("change", e => { prefs.showPill = e.target.checked; applyPrefs(); savePrefs(); });
-document.getElementById("chk-progress").addEventListener("change", e => { prefs.showProgress = e.target.checked; applyPrefs(); savePrefs(); });
-document.getElementById("chk-wakelock").addEventListener("change", e => {
-  prefs.wakeLock = e.target.checked;
-  applyPrefs();
-  savePrefs();
-  if (prefs.wakeLock) showToast(t("wakeLockOn"));
-});
-
-/* ================= AUTO-SCROLL ================= */
 function startAutoScroll() {
   if (autoScrollActive) return;
+  clearTimeout(touchResumeTimer);
   autoScrollActive = true;
-  autoScrollPill.classList.add("open");
-  document.getElementById("btn-autoscroll").classList.add("active");
+  autoScrollPaused = false;
+  autoScrollTouchHold = false;
+  autoScrollNeedsSync = true;
+  $("as-toggle").textContent = "⏸";
+  $("as-toggle").setAttribute("aria-label", t("ariaPause"));
+  $("autoscroll-pill").classList.add("open");
+  $("btn-autoscroll").classList.add("active");
+  document.body.classList.add("autoscroll-open");
   setHudOpen(false);
   lastFrameTs = performance.now();
-  let accum = 0;
 
-  function tick(now) {
+  const tick = now => {
     if (!autoScrollActive) return;
-    const dt = Math.min(64, now - lastFrameTs) / 1000;
+    const dt = Math.min(64, Math.max(0, now - lastFrameTs)) / 1000;
     lastFrameTs = now;
-    accum += autoScrollSpeed * 28 * dt;
-    if (accum >= 1) {
-      const px = Math.floor(accum);
-      accum -= px;
-      window.scrollBy(0, px);
-    }
-    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-      stopAutoScroll();
-      return;
+    const running = !autoScrollPaused && !autoScrollTouchHold && !document.body.classList.contains("scroll-locked");
+    if (running) {
+      if (autoScrollNeedsSync) { autoScrollVirtualY = window.scrollY; autoScrollNeedsSync = false; }
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      autoScrollVirtualY = Math.min(maxY, autoScrollVirtualY + autoScrollSpeed * 28 * dt);
+      const intY = Math.floor(autoScrollVirtualY);
+      const frac = autoScrollVirtualY - intY;
+      if (intY !== window.scrollY) window.scrollTo(0, intY);
+      activeScrollEl().style.transform = frac > 0.002 ? `translate3d(0, ${(-frac).toFixed(3)}px, 0)` : "";
+      if (autoScrollVirtualY >= maxY - 1) { stopAutoScroll(); return; }
+    } else if (!autoScrollNeedsSync) {
+      clearAutoScrollTransform();
+      autoScrollNeedsSync = true;
     }
     autoScrollRaf = requestAnimationFrame(tick);
-  }
+  };
   autoScrollRaf = requestAnimationFrame(tick);
 }
 
 function stopAutoScroll() {
   autoScrollActive = false;
-  autoScrollPill.classList.remove("open");
-  document.getElementById("btn-autoscroll").classList.remove("active");
+  autoScrollTouchHold = false;
+  autoScrollNeedsSync = true;
+  clearTimeout(touchResumeTimer);
+  clearAutoScrollTransform();
+  $("autoscroll-pill").classList.remove("open");
+  $("btn-autoscroll").classList.remove("active");
+  document.body.classList.remove("autoscroll-open");
   if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
 }
 
-document.getElementById("btn-autoscroll").addEventListener("click", () => autoScrollActive ? stopAutoScroll() : startAutoScroll());
-document.getElementById("as-stop").addEventListener("click", stopAutoScroll);
-document.getElementById("as-slower").addEventListener("click", () => {
-  autoScrollSpeed = Math.max(0.3, Math.round((autoScrollSpeed - 0.2) * 10) / 10);
-  asSpeedLabel.textContent = autoScrollSpeed.toFixed(1) + "×";
-});
-document.getElementById("as-faster").addEventListener("click", () => {
-  autoScrollSpeed = Math.min(3.0, Math.round((autoScrollSpeed + 0.2) * 10) / 10);
-  asSpeedLabel.textContent = autoScrollSpeed.toFixed(1) + "×";
-});
+window.addEventListener("touchstart", () => {
+  if (autoScrollActive) { clearTimeout(touchResumeTimer); autoScrollTouchHold = true; clearAutoScrollTransform(); autoScrollNeedsSync = true; }
+}, { passive: true });
+const releaseAutoScrollHold = e => {
+  if (!autoScrollActive || (e.touches && e.touches.length > 0)) return;
+  clearTimeout(touchResumeTimer);
+  touchResumeTimer = setTimeout(() => { autoScrollTouchHold = false; autoScrollNeedsSync = true; }, 600);
+};
+window.addEventListener("touchend", releaseAutoScrollHold, { passive: true });
+window.addEventListener("touchcancel", releaseAutoScrollHold, { passive: true });
 
-/* ================= INTERACTIVE FOOTNOTES & IMAGE ZOOM ================= */
-readerWrap.addEventListener("click", e => {
+$("btn-autoscroll").addEventListener("click", () => autoScrollActive ? stopAutoScroll() : startAutoScroll());
+$("as-stop").addEventListener("click", stopAutoScroll);
+$("as-toggle").addEventListener("click", () => {
+  autoScrollPaused = !autoScrollPaused;
+  if (autoScrollPaused) { clearAutoScrollTransform(); autoScrollNeedsSync = true; }
+  $("as-toggle").textContent = autoScrollPaused ? "▶" : "⏸";
+  $("as-toggle").setAttribute("aria-label", t(autoScrollPaused ? "ariaResume" : "ariaPause"));
+});
+$("as-slower").addEventListener("click", () => { autoScrollSpeed = Math.max(0.3, Math.round((autoScrollSpeed - 0.2) * 10) / 10); $("as-speed-label").textContent = autoScrollSpeed.toFixed(1) + "×"; });
+$("as-faster").addEventListener("click", () => { autoScrollSpeed = Math.min(3.0, Math.round((autoScrollSpeed + 0.2) * 10) / 10); $("as-speed-label").textContent = autoScrollSpeed.toFixed(1) + "×"; });
+
+/* ================= INTERACTIVE FOOTNOTES, IMAGE ZOOM & HIGHLIGHT REMOVAL ================= */
+$("reader-wrap").addEventListener("click", e => {
+  const hl = e.target.closest("mark.user-hl");
+  if (hl && activeRecord) {
+    e.stopPropagation();
+    const text = hl.textContent;
+    const blockIdx = +hl.closest("[data-block-idx]")?.dataset.blockIdx;
+    showDialog(`
+      <h4>${esc(t("removeHighlightTitle"))}</h4>
+      <p>${esc(t("quote", text.slice(0, 120)))}</p>
+      <div class="dialog-actions">
+        <button class="m3-text-btn" id="hl-cancel">${esc(t("cancel"))}</button>
+        <button class="m3-danger-btn" id="hl-del">${esc(t("delete"))}</button>
+      </div>
+    `, () => {
+      $("hl-cancel").onclick = closeModal;
+      $("hl-del").onclick = async () => {
+        const parent = hl.parentNode;
+        while (hl.firstChild) parent.insertBefore(hl.firstChild, hl);
+        hl.remove();
+        parent.normalize();
+        activeRecord.highlights = (activeRecord.highlights || []).filter(h => !(h.blockIdx === blockIdx && h.text === text));
+        await dbPutBook(activeRecord);
+        closeModal();
+      };
+    });
+    return;
+  }
+
   const fnBtn = e.target.closest(".fn-ref");
   if (fnBtn && activeRecord) {
     e.stopPropagation();
-    const id = fnBtn.dataset.fn;
-    const text = (activeRecord.bookData.footnotes || {})[id] || "";
-    modalCard.innerHTML = `
-      <h4>${escapeHtml(t("footnoteLabel", id))}</h4>
-      <p>${escapeHtml(text)}</p>
-      <div class="dialog-actions">
-        <button class="m3-text-btn" id="modal-close-btn">${escapeHtml(t("close"))}</button>
-      </div>
-    `;
-    modalOverlay.classList.add("open");
-    document.getElementById("modal-close-btn").addEventListener("click", () => modalOverlay.classList.remove("open"));
+    showDialog(`<h4>${esc(t("footnoteLabel", fnBtn.dataset.fn))}</h4><p>${esc((activeRecord.bookData.footnotes || {})[fnBtn.dataset.fn] || "")}</p><div class="dialog-actions"><button class="m3-text-btn" id="modal-close-btn">${esc(t("close"))}</button></div>`, () => {
+      $("modal-close-btn").onclick = closeModal;
+    });
     return;
   }
 
@@ -1857,82 +1675,61 @@ readerWrap.addEventListener("click", e => {
   if (img) {
     e.stopPropagation();
     const isDiagram = img.dataset.zoom === "diagram";
-    let inverted = true;
-    modalCard.innerHTML = `
-      <img id="modal-zoom-img" src="${img.src}" alt="${escapeAttr(img.alt)}" style="${isDiagram ? 'filter:var(--diagram-filter);background:#000;' : ''}" />
-      <p>${escapeHtml(img.alt)}</p>
+    const isDark = (THEME_OPTICS[prefs.theme] || THEME_OPTICS.dark).dark;
+    let inv = isDark;
+    showDialog(`
+      <img id="modal-zoom-img" src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" style="${isDiagram ? (isDark ? "filter:var(--diagram-filter);background:#000;" : "background:var(--reader-bg);") : ""}" />
+      <p>${esc(img.alt)}</p>
       <div class="dialog-actions">
-        ${isDiagram ? `<button class="m3-text-btn" id="modal-toggle-inv">${escapeHtml(t("viewOriginal"))}</button>` : ""}
-        <button class="m3-text-btn" id="modal-close-btn">${escapeHtml(t("close"))}</button>
+        ${isDiagram && isDark ? `<button class="m3-text-btn" id="modal-toggle-inv">${esc(t("viewOriginal"))}</button>` : ""}
+        <button class="m3-text-btn" id="modal-close-btn">${esc(t("close"))}</button>
       </div>
-    `;
-    modalOverlay.classList.add("open");
-    document.getElementById("modal-close-btn").addEventListener("click", () => modalOverlay.classList.remove("open"));
-    const invBtn = document.getElementById("modal-toggle-inv");
-    if (invBtn) {
-      invBtn.addEventListener("click", () => {
-        inverted = !inverted;
-        const zImg = document.getElementById("modal-zoom-img");
-        zImg.style.filter = inverted ? "var(--diagram-filter)" : "none";
-        zImg.style.background = inverted ? "#000" : "#fff";
-        invBtn.textContent = inverted ? t("viewOriginal") : t("adaptDark");
-      });
-    }
+    `, () => {
+      $("modal-close-btn").onclick = closeModal;
+      if ($("modal-toggle-inv")) {
+        $("modal-toggle-inv").onclick = () => {
+          inv = !inv;
+          $("modal-zoom-img").style.filter = inv ? "var(--diagram-filter)" : "none";
+          $("modal-zoom-img").style.background = inv ? "#000" : "#fff";
+          $("modal-toggle-inv").textContent = inv ? t("viewOriginal") : t("adaptDark");
+        };
+      }
+    });
   }
 });
 
-modalOverlay.addEventListener("click", e => {
-  if (e.target === modalOverlay) modalOverlay.classList.remove("open");
-});
+$("modal-overlay").addEventListener("click", e => { if (e.target === $("modal-overlay")) closeModal(); });
 
-/* ================= M3 SNACKBAR ================= */
+/* ================= CALM DARK-SAFE M3 SNACKBAR ================= */
 function showToast(msg, actionLabel, onAction) {
-  toastMsg.textContent = msg;
+  $("toast-msg").textContent = msg;
+  const act = $("toast-action");
   if (actionLabel && onAction) {
-    toastAction.textContent = actionLabel;
-    toastAction.style.display = "inline-block";
-    toastAction.onclick = () => { onAction(); toastEl.classList.remove("show"); };
-  } else {
-    toastAction.style.display = "none";
-  }
-  toastEl.classList.add("show");
+    act.textContent = actionLabel;
+    act.style.display = "inline-block";
+    act.onclick = () => { onAction(); $("toast").classList.remove("show"); };
+  } else act.style.display = "none";
+  $("toast").classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), actionLabel ? 4200 : 2400);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), actionLabel ? 4200 : 2200);
 }
 
-/* ================= PWA INSTALL & SERVICE WORKER ================= */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
-
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  document.getElementById("btn-install-pwa").classList.remove("hidden");
-});
-
-document.getElementById("btn-install-pwa").addEventListener("click", async () => {
+/* ================= PWA & BOOT ================= */
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; $("btn-install-pwa").classList.remove("hidden"); });
+$("btn-install-pwa").addEventListener("click", async () => {
   if (!deferredInstallPrompt) return;
   deferredInstallPrompt.prompt();
   await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null;
-  document.getElementById("btn-install-pwa").classList.add("hidden");
+  $("btn-install-pwa").classList.add("hidden");
 });
 
-/* ================= HELPERS & BOOT ================= */
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
-function escapeAttr(s) {
-  return escapeHtml(s).replace(/'/g, "&#39;");
-}
-
-async function boot() {
+(async function boot() {
   applyPrefs();
+  applyLanguage();
+  syncWakeLock();
+  syncRestTimer();
   await seedStarterBookIfFirstRun();
   await refreshLibrary();
-}
-
-boot();
+})();

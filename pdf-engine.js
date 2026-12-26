@@ -1,6 +1,4 @@
-// Teduh Offline PDF Engine — Liquid Reflow + Original Dark Page Renderer
-// Uses bundled ./vendor/pdf.min.mjs and ./vendor/pdf.worker.min.mjs (100% offline)
-
+// Teduh Offline PDF Engine — Liquid Reflow & Original Dark Page Renderer
 let pdfjsPromise = null;
 
 export async function getPdfJs() {
@@ -8,135 +6,96 @@ export async function getPdfJs() {
     pdfjsPromise = import("./vendor/pdf.min.mjs").then(lib => {
       lib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).href;
       return lib;
+    }).catch(err => {
+      pdfjsPromise = null;
+      throw err;
     });
   }
   return pdfjsPromise;
 }
 
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function detectStyle(fontName, styles) {
+  const txt = ((fontName || "") + " " + ((styles && styles[fontName] && styles[fontName].fontFamily) || "")).toLowerCase();
+  return {
+    italic: /italic|oblique|slant|cursiv|\b[a-z]+it\b/.test(txt),
+    bold: /bold|black|heavy|semibold|demi/.test(txt)
+  };
 }
 
-function detectFontStyle(fontName, styles) {
-  const st = (styles && styles[fontName]) || {};
-  const combined = ((fontName || "") + " " + (st.fontFamily || "")).toLowerCase();
-  const italic = /italic|oblique|slant|cursiv|\b[a-z]+it\b/.test(combined);
-  const bold = /bold|black|heavy|semibold|demi/.test(combined);
-  return { italic, bold };
-}
-
-// Group text items into visual lines (supports automatic 2-column detection)
 function extractOrderedLines(items, styles, pageW, pageH, pageNum) {
-  const cleanItems = [];
+  const clean = [];
   for (const it of items) {
     if (!it.str || !it.str.trim()) continue;
     const tx = it.transform;
-    const x = tx[4];
-    const y = pageH - tx[5]; // top-down
     const fs = Math.hypot(tx[0], tx[1]) || it.height || 12;
-    const w = Math.max(0, it.width || 0);
-    const { italic, bold } = detectFontStyle(it.fontName, styles);
-    cleanItems.push({ x, y, w, fs, str: it.str.replace(/\u00a0/g, " "), italic, bold });
+    clean.push({
+      x: tx[4], y: pageH - tx[5], w: Math.max(0, it.width || 0), fs,
+      str: it.str.replace(/\u00a0/g, " "), ...detectStyle(it.fontName, styles)
+    });
   }
+  if (!clean.length) return [];
 
-  if (!cleanItems.length) return [];
-
-  // Detect 2-column layout in body region (12%..88% vertically)
-  const body = cleanItems.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88);
+  // Detect 2-column layout in the main body band (12%..88% height)
+  const body = clean.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88);
   const midX = pageW * 0.5;
-  let crossingMid = 0, leftCount = 0, rightCount = 0;
+  let cross = 0, left = 0, right = 0;
   for (const it of body) {
     const endX = it.x + it.w;
-    if (it.x < midX - 8 && endX > midX + 8 && it.w > pageW * 0.18) {
-      crossingMid++;
-    } else if (endX <= midX + 10) {
-      leftCount++;
-    } else if (it.x >= midX - 10) {
-      rightCount++;
-    }
+    if (it.x < midX - 8 && endX > midX + 8 && it.w > pageW * 0.18) cross++;
+    else if (endX <= midX + 10) left++;
+    else if (it.x >= midX - 10) right++;
   }
-  const isTwoCol = body.length >= 24 && leftCount >= 10 && rightCount >= 10 && (crossingMid / body.length) < 0.08;
-
-  const buckets = isTwoCol
+  const twoCol = body.length >= 24 && left >= 10 && right >= 10 && (cross / body.length) < 0.08;
+  const buckets = twoCol
     ? [
-        cleanItems.filter(i => i.y <= pageH * 0.12),
-        cleanItems.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88 && (i.x + i.w * 0.5) <= midX),
-        cleanItems.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88 && (i.x + i.w * 0.5) > midX),
-        cleanItems.filter(i => i.y >= pageH * 0.88)
+        clean.filter(i => i.y <= pageH * 0.12),
+        clean.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88 && (i.x + i.w * 0.5) <= midX),
+        clean.filter(i => i.y > pageH * 0.12 && i.y < pageH * 0.88 && (i.x + i.w * 0.5) > midX),
+        clean.filter(i => i.y >= pageH * 0.88)
       ]
-    : [cleanItems];
+    : [clean];
 
-  const allLines = [];
-  for (let bIdx = 0; bIdx < buckets.length; bIdx++) {
-    const bucket = buckets[bIdx];
-    if (!bucket.length) continue;
-    const lineGroups = [];
+  const out = [];
+  buckets.forEach((bucket, colIdx) => {
+    const groups = [];
     for (const it of bucket) {
-      let grp = lineGroups.find(g => Math.abs(g.y - it.y) < Math.max(it.fs, g.fs) * 0.48);
-      if (!grp) {
-        grp = { y: it.y, fs: it.fs, items: [] };
-        lineGroups.push(grp);
-      }
-      grp.items.push(it);
+      let g = groups.find(x => Math.abs(x.y - it.y) < Math.max(it.fs, x.fs) * 0.48);
+      if (!g) { g = { y: it.y, fs: it.fs, items: [] }; groups.push(g); }
+      g.items.push(it);
     }
-    lineGroups.sort((a, b) => a.y - b.y);
+    groups.sort((a, b) => a.y - b.y);
 
-    for (const grp of lineGroups) {
-      grp.items.sort((a, b) => a.x - b.x);
-      let plain = "";
-      let rich = "";
-      let prevEnd = null;
-
-      for (const it of grp.items) {
+    for (const g of groups) {
+      g.items.sort((a, b) => a.x - b.x);
+      let plain = "", rich = "", prevEnd = null;
+      for (const it of g.items) {
         if (prevEnd !== null && it.x - prevEnd > it.fs * 0.19 && !plain.endsWith(" ") && !it.str.startsWith(" ")) {
-          if (!/^[.,;:?!—»)\]]/.test(it.str) && !/[(\[«¿¡]$/.test(plain)) {
-            plain += " ";
-            rich += " ";
-          }
+          if (!/^[.,;:?!—»)\]]/.test(it.str) && !/[(\[«¿¡]$/.test(plain)) { plain += " "; rich += " "; }
         }
         plain += it.str;
-        let seg = escapeHtml(it.str);
+        let seg = esc(it.str);
         if (it.italic) seg = `<em>${seg}</em>`;
         if (it.bold) seg = `<strong>${seg}</strong>`;
         rich += seg;
         prevEnd = it.x + it.w;
       }
-
       plain = plain.replace(/\s+/g, " ").trim();
-      rich = rich
-        .replace(/<\/em><em>/g, "")
-        .replace(/<\/em> <em>/g, " ")
-        .replace(/<\/strong><strong>/g, "")
-        .replace(/<\/strong> <strong>/g, " ")
-        .replace(/ {2,}/g, " ")
-        .trim();
-
+      rich = rich.replace(/<\/(em|strong)> ?<\1>/g, (m, tag) => (m.includes(" ") ? " " : "")).replace(/ {2,}/g, " ").trim();
       if (!plain) continue;
-      const minX = grp.items[0].x;
-      const maxX = Math.max(...grp.items.map(i => i.x + i.w));
-      const colW = isTwoCol && (bIdx === 1 || bIdx === 2) ? pageW * 0.48 : pageW;
-      const colRight = isTwoCol && bIdx === 1 ? midX - 8 : pageW;
-      const domFs = Math.max(...grp.items.map(i => i.fs));
-      const allBold = grp.items.every(i => i.bold || !i.str.trim());
-
-      allLines.push({
-        page: pageNum,
-        y: grp.y,
-        x: minX,
-        endX: maxX,
-        fs: domFs,
-        bold: allBold,
-        plain,
-        rich,
-        pageW,
-        pageH,
-        colW,
-        colRight,
-        colIdx: bIdx
+      out.push({
+        page: pageNum, y: g.y, x: g.items[0].x,
+        endX: Math.max(...g.items.map(i => i.x + i.w)),
+        fs: Math.max(...g.items.map(i => i.fs)),
+        bold: g.items.every(i => i.bold || !i.str.trim()),
+        plain, rich, pageW, pageH,
+        colRight: twoCol && colIdx === 1 ? midX - 8 : pageW,
+        colIdx
       });
     }
-  }
-  return allLines;
+  });
+  return out;
 }
 
 async function resolveOutline(pdf) {
@@ -146,41 +105,80 @@ async function resolveOutline(pdf) {
     const flat = [];
     async function walk(nodes, depth) {
       for (const n of nodes) {
-        let pageNum = null;
+        let p = null;
         try {
-          let dest = n.dest;
-          if (typeof dest === "string") dest = await pdf.getDestination(dest);
-          if (Array.isArray(dest) && dest[0]) {
-            const idx = await pdf.getPageIndex(dest[0]);
-            pageNum = idx + 1;
-          }
+          let dest = typeof n.dest === "string" ? await pdf.getDestination(n.dest) : n.dest;
+          if (Array.isArray(dest) && dest[0]) p = (await pdf.getPageIndex(dest[0])) + 1;
         } catch {}
-        if (n.title && pageNum) {
-          flat.push({
-            id: `toc-p-${pageNum}-${flat.length}`,
-            title: (depth > 0 ? "· " : "") + n.title.trim(),
-            page: pageNum
-          });
-        }
-        if (n.items && n.items.length && depth < 1) {
-          await walk(n.items, depth + 1);
-        }
+        if (n.title && p) flat.push({ id: `toc-p-${p}-${flat.length}`, title: (depth ? "· " : "") + n.title.trim(), page: p });
+        if (n.items && n.items.length && depth < 1) await walk(n.items, depth + 1);
       }
     }
     await walk(raw, 0);
     return flat;
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
-async function renderCoverThumbnail(pdf) {
+async function extractEmbeddedCover(page, pdfjs) {
   try {
-    const page = await pdf.getPage(1);
+    const ops = await page.getOperatorList();
+    let best = null;
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      if (ops.fnArray[i] !== pdfjs.OPS.paintImageXObject) continue;
+      const name = ops.argsArray[i]?.[0];
+      if (!name || name.startsWith("g_")) continue;
+      const obj = await new Promise(res => {
+        const timer = setTimeout(() => res(null), 600);
+        try { page.objs.get(name, val => { clearTimeout(timer); res(val); }); }
+        catch { clearTimeout(timer); res(null); }
+      });
+      if (!obj || !obj.width || !obj.height) continue;
+      const ratio = obj.width / obj.height;
+      if (obj.width >= 90 && obj.height >= 110 && ratio >= 0.42 && ratio <= 1.25) {
+        if (!best || obj.width * obj.height > best.width * best.height) best = obj;
+      }
+    }
+    if (!best) return "";
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 360 / Math.max(best.width, best.height));
+    const w = Math.max(1, Math.round(best.width * scale));
+    const h = Math.max(1, Math.round(best.height * scale));
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (best.bitmap) {
+      ctx.drawImage(best.bitmap, 0, 0, w, h);
+    } else if (best.data) {
+      const tmp = document.createElement("canvas");
+      tmp.width = best.width; tmp.height = best.height;
+      const tctx = tmp.getContext("2d");
+      const imgData = tctx.createImageData(best.width, best.height);
+      const dst = imgData.data, src = best.data, px = best.width * best.height;
+      if (best.kind === pdfjs.ImageKind.RGBA_32BPP || src.length === px * 4) {
+        dst.set(src.subarray(0, px * 4));
+      } else if (best.kind === pdfjs.ImageKind.RGB_24BPP || src.length === px * 3) {
+        for (let s = 0, d = 0; s < px * 3; s += 3, d += 4) {
+          dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2]; dst[d + 3] = 255;
+        }
+      } else {
+        return "";
+      }
+      tctx.putImageData(imgData, 0, 0);
+      ctx.drawImage(tmp, 0, 0, w, h);
+    } else {
+      return "";
+    }
+    return canvas.toDataURL("image/jpeg", 0.84);
+  } catch { return ""; }
+}
+
+async function renderCoverThumb(pdf, pdfjs) {
+  let page = null;
+  try {
+    page = await pdf.getPage(1);
+    const embedded = await extractEmbeddedCover(page, pdfjs);
+    if (embedded) return { cover: embedded, hasEmbeddedCover: true };
     const vp1 = page.getViewport({ scale: 1 });
-    const targetW = 260;
-    const scale = Math.min(1.6, targetW / vp1.width);
-    const vp = page.getViewport({ scale });
+    const vp = page.getViewport({ scale: Math.min(1.6, 260 / vp1.width) });
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(vp.width);
     canvas.height = Math.round(vp.height);
@@ -188,259 +186,189 @@ async function renderCoverThumbnail(pdf) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    return canvas.toDataURL("image/jpeg", 0.78);
-  } catch {
-    return "";
-  }
+    return { cover: canvas.toDataURL("image/jpeg", 0.78), hasEmbeddedCover: false };
+  } catch { return { cover: "", hasEmbeddedCover: false }; } finally { try { page?.cleanup(); } catch {} }
 }
+
+const JUNK_TITLE_RE = /^(microsoft word|untitled|document|scribd|calibre|chrome|chromium|skia|print|page\s*\d+|slide\s*\d+|\d+|.+\.(pdf|docx?|epub))$/i;
+
+function parseFileNameMeta(fileName) {
+  const base = fileName.replace(/\.pdf$/i, "").replace(/-[a-z0-9]{5,8}$/i, "").replace(/_/g, " ").trim();
+  const sep = base.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  return sep ? { author: sep[1].trim(), title: sep[2].trim() } : { author: "", title: base.replace(/-/g, " ").trim() };
+}
+
+const HEADING_KW_RE = /^(cap[ií]tulo|chapter|bab|bagian|part[e]?|pr[oó]logo?|prologue|ep[ií]logo?|epilogue|introducci[oó]n|introduction|pendahuluan|kata\s+pengantar|penutup|prefacio|preface|book\s+\w+|libro\s+\w+)(\s+[\dIVXLCDM]+.*)?$/i;
+const HEADING_ROMAN_RE = /^[IVXLCDM]{1,6}(\s+.*)?$/;
+const isHeadingLine = text => HEADING_KW_RE.test(text) || HEADING_ROMAN_RE.test(text);
 
 export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
   const pdfjs = await getPdfJs();
-  // Clone buffer because PDF.js worker transfers/detaches the ArrayBuffer
-  const workCopy = arrayBuffer.slice(0);
-  const pdf = await pdfjs.getDocument({ data: workCopy }).promise;
-  const total = pdf.numPages;
-
-  if (onProgress) onProgress(1, total, "cover");
-  const coverThumb = await renderCoverThumbnail(pdf);
-  const embeddedOutline = await resolveOutline(pdf);
-
-  let metaTitle = "";
-  let metaAuthor = "";
+  const pdf = await pdfjs.getDocument({ data: arrayBuffer.slice(0) }).promise;
   try {
-    const meta = await pdf.getMetadata();
-    if (meta && meta.info) {
-      if (meta.info.Title && meta.info.Title.trim().length > 1) metaTitle = meta.info.Title.trim();
-      if (meta.info.Author && meta.info.Author.trim().length > 1) metaAuthor = meta.info.Author.trim();
-    }
-  } catch {}
+    const total = pdf.numPages;
 
-  const cleanFileName = fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim();
-  const title = (metaTitle && !/^microsoft word|^untitled|^document/i.test(metaTitle)) ? metaTitle : cleanFileName;
+    if (onProgress) onProgress(0, total, "cover");
+    const { cover, hasEmbeddedCover } = await renderCoverThumb(pdf, pdfjs);
+    const embeddedOutline = await resolveOutline(pdf);
 
-  // Step 1: extract visual lines from every page
-  const allPageLines = [];
-  const topRepeat = new Map();
-  const botRepeat = new Map();
-  let totalChars = 0;
+    let metaTitle = "", metaAuthor = "";
+    try {
+      const info = (await pdf.getMetadata())?.info || {};
+      if (info.Title && info.Title.trim().length > 1 && !JUNK_TITLE_RE.test(info.Title.trim())) metaTitle = info.Title.trim();
+      if (info.Author && info.Author.trim().length > 1 && !JUNK_TITLE_RE.test(info.Author.trim())) metaAuthor = info.Author.trim();
+    } catch {}
 
-  for (let p = 1; p <= total; p++) {
-    if (onProgress && (p === 1 || p % 4 === 0 || p === total)) {
-      onProgress(p, total, "parse");
-    }
-    const page = await pdf.getPage(p);
-    const vp = page.getViewport({ scale: 1 });
-    const tc = await page.getTextContent();
-    const lines = extractOrderedLines(tc.items, tc.styles, vp.width, vp.height, p);
-    totalChars += lines.reduce((sum, l) => sum + l.plain.length, 0);
+    const fnMeta = parseFileNameMeta(fileName);
+    let title = metaTitle || fnMeta.title;
+    let author = metaAuthor || fnMeta.author;
 
-    if (lines.length) {
-      const first = lines[0];
-      if (first.y < vp.height * 0.13) {
-        const k = first.plain.replace(/\d+/g, "#");
-        topRepeat.set(k, (topRepeat.get(k) || 0) + 1);
-      }
-      const last = lines[lines.length - 1];
-      if (last.y > vp.height * 0.87) {
-        const k = last.plain.replace(/\d+/g, "#");
-        botRepeat.set(k, (botRepeat.get(k) || 0) + 1);
-      }
-    }
-    allPageLines.push(lines);
-  }
+    const allPages = [], topRep = new Map(), botRep = new Map();
+    let totalChars = 0;
 
-  const avgCharsPerPage = totalChars / Math.max(1, total);
-  const isScanned = avgCharsPerPage < 45;
-
-  // Compute median body font size & typical right margin
-  const fontSizes = [];
-  const fillRatios = [];
-  allPageLines.forEach(ls => ls.forEach(l => {
-    fontSizes.push(Math.round(l.fs * 2) / 2);
-    if (l.plain.length > 35) fillRatios.push(l.endX / l.colRight);
-  }));
-  fontSizes.sort((a, b) => a - b);
-  fillRatios.sort((a, b) => a - b);
-  const bodyFs = fontSizes[Math.floor(fontSizes.length * 0.5)] || 12;
-  const typicalRightRatio = fillRatios[Math.floor(fillRatios.length * 0.78)] || 0.86;
-  const repeatThreshold = Math.max(3, Math.floor(total * 0.24));
-
-  // Step 2: Reflow into clean continuous Liquid Mode blocks
-  const blocks = [];
-  const autoToc = [];
-  blocks.push({
-    type: "cover",
-    id: "sec-cover",
-    title,
-    author: metaAuthor || `${total} págs.`,
-    img: coverThumb,
-    page: 1
-  });
-  autoToc.push({ id: "sec-cover", title, page: 1 });
-
-  let openP = null;
-  const flushP = () => {
-    if (openP) {
-      blocks.push({ type: "p", html: openP.html, page: openP.page, cls: openP.cls });
-      openP = null;
-    }
-  };
-
-  const HEADING_RE = /^(cap[ií]tulo|chapter|bab|bagian|part[e]?|pr[oó]logo?|prologue|ep[ií]logo?|epilogue|introducci[oó]n|introduction|pendahuluan|kata\s+pengantar|prefacio|preface|book\s+\w+|libro\s+\w+|[IVXLCDM]{1,6})(\s+[\dIVXLCDM]+.*)?$/i;
-
-  for (let pi = 0; pi < allPageLines.length; pi++) {
-    const pnum = pi + 1;
-    const rawLines = allPageLines[pi];
-
-    const lines = rawLines.filter((l, idx, arr) => {
-      if (idx === 0 && l.y < l.pageH * 0.13) {
-        const k = l.plain.replace(/\d+/g, "#");
-        if ((topRepeat.get(k) || 0) >= repeatThreshold) return false;
-      }
-      if (idx === arr.length - 1 && l.y > l.pageH * 0.87) {
-        if (/^[-–—]?\s*\d{1,4}\s*[-–—]?$/.test(l.plain)) return false;
-        const k = l.plain.replace(/\d+/g, "#");
-        if ((botRepeat.get(k) || 0) >= repeatThreshold) return false;
-      }
-      if (idx === 0 && l.y < l.pageH * 0.12 && /^[-–—]?\s*\d{1,4}\s*[-–—]?$/.test(l.plain)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!lines.length) {
-      flushP();
-      blocks.push({ type: "page_marker", html: "", page: pnum });
-      continue;
-    }
-
-    let pageAnchored = false;
-    for (const ln of lines) {
-      const isCentered = ln.x > ln.pageW * 0.22 && (ln.pageW - ln.endX) > ln.pageW * 0.18;
-      const isHeading = (
-        (ln.fs >= bodyFs * 1.24 && ln.plain.length <= 95) ||
-        (HEADING_RE.test(ln.plain) && ln.plain.length <= 65 && (isCentered || ln.bold || ln.fs >= bodyFs * 1.05))
-      );
-
-      if (isHeading) {
-        flushP();
-        const cid = `sec-h-${pnum}-${autoToc.length}`;
-        autoToc.push({ id: cid, title: ln.plain, page: pnum });
-        blocks.push({ type: "chapter", id: cid, label: ln.plain, html: ln.plain, page: pnum });
-        pageAnchored = true;
-        continue;
-      }
-
-      let isNewPara = false;
-      let isSceneBreak = false;
-
-      if (!openP) {
-        isNewPara = true;
-      } else {
-        const samePage = openP.lastPage === pnum;
-        const sameCol = samePage && openP.lastCol === ln.colIdx;
-        const dy = sameCol ? (ln.y - openP.lastY) : 0;
-
-        if (sameCol && dy > bodyFs * 2.15) {
-          isNewPara = true;
-          isSceneBreak = true;
-        } else if (sameCol && dy > bodyFs * 1.62) {
-          isNewPara = true;
-        } else if (/^[—–«]/.test(ln.plain) || /^-[A-ZÁÉÍÓÚÑ¡¿"']/.test(ln.plain)) {
-          isNewPara = true;
-        } else if (sameCol && ln.x > openP.baseX + bodyFs * 0.9) {
-          // Classic first-line paragraph indentation!
-          isNewPara = true;
-        } else if (/[.?!…»:\"]$/.test(openP.lastPlain)) {
-          const prevFill = openP.lastEndX / openP.lastColRight;
-          if (prevFill < typicalRightRatio - 0.08) {
-            isNewPara = true;
-          } else if (!samePage && openP.lastY < openP.lastPageH * 0.78) {
-            isNewPara = true;
+    for (let p = 1; p <= total; p++) {
+      if (onProgress && (p === 1 || p % 4 === 0 || p === total)) onProgress(p, total, "parse");
+      const page = await pdf.getPage(p);
+      try {
+        const vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        const lines = extractOrderedLines(tc.items, tc.styles, vp.width, vp.height, p);
+        totalChars += lines.reduce((s, l) => s + l.plain.length, 0);
+        if (lines.length) {
+          if (lines[0].y < vp.height * 0.13) {
+            const k = lines[0].plain.replace(/\d+/g, "#");
+            topRep.set(k, (topRep.get(k) || 0) + 1);
+          }
+          const last = lines[lines.length - 1];
+          if (last.y > vp.height * 0.87) {
+            const k = last.plain.replace(/\d+/g, "#");
+            botRep.set(k, (botRep.get(k) || 0) + 1);
           }
         }
-      }
-
-      if (isNewPara) {
-        flushP();
-        if (isSceneBreak) blocks.push({ type: "scene_break", html: "", page: pnum });
-        pageAnchored = true;
-        openP = {
-          html: ln.rich,
-          page: pnum,
-          cls: /^[—–]/.test(ln.plain) ? "dialogue" : "",
-          lastPage: pnum,
-          lastCol: ln.colIdx,
-          lastY: ln.y,
-          lastEndX: ln.endX,
-          lastColRight: ln.colRight,
-          lastPageH: ln.pageH,
-          lastPlain: ln.plain,
-          baseX: ln.x
-        };
-      } else {
-        const anchor = (!pageAnchored && openP.lastPage !== pnum)
-          ? `<span class="page-anchor" data-page="${pnum}"></span>`
-          : "";
-        if (anchor) pageAnchored = true;
-
-        // De-hyphenate line-end soft word breaks cleanly
-        if (/[a-záéíóúñ]-$/i.test(openP.lastPlain) && openP.html.endsWith("-") && !openP.html.endsWith("—")) {
-          openP.html = openP.html.slice(0, -1) + anchor + ln.rich;
-        } else {
-          openP.html += " " + anchor + ln.rich;
-        }
-        openP.lastPage = pnum;
-        openP.lastCol = ln.colIdx;
-        openP.lastY = ln.y;
-        openP.lastEndX = ln.endX;
-        openP.lastColRight = ln.colRight;
-        openP.lastPageH = ln.pageH;
-        openP.lastPlain = ln.plain;
-        openP.baseX = Math.min(openP.baseX, ln.x);
+        allPages.push(lines);
+      } finally {
+        try { page.cleanup(); } catch {}
       }
     }
+
+    const isScanned = (totalChars / Math.max(1, total)) < 45;
+    const sizes = [], fills = [];
+    allPages.forEach(ls => ls.forEach(l => {
+      sizes.push(Math.round(l.fs * 2) / 2);
+      if (l.plain.length > 35) fills.push(l.endX / l.colRight);
+    }));
+    sizes.sort((a, b) => a - b);
+    fills.sort((a, b) => a - b);
+    const bodyFs = sizes[Math.floor(sizes.length * 0.5)] || 12;
+    const rightRatio = fills[Math.floor(fills.length * 0.78)] || 0.86;
+    const repMin = Math.max(3, Math.floor(total * 0.24));
+
+    // Infer real title & author from large display text on Page 1 when PDF metadata is missing/junk
+    const p1Display = (allPages[0] || []).filter((l, idx, arr) => {
+      if (idx === 0 && l.y < l.pageH * 0.13 && (topRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
+      if (idx === arr.length - 1 && l.y > l.pageH * 0.87 && (botRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
+      return l.fs >= bodyFs * 1.45 && l.plain.length >= 2 && l.plain.length <= 70;
+    });
+    const skipP1Set = new Set();
+    if (!metaTitle && p1Display.length >= 1) {
+      title = p1Display[0].plain;
+      skipP1Set.add(p1Display[0]);
+      if (!metaAuthor && p1Display.length >= 2 && p1Display[1].plain.toLowerCase() !== title.toLowerCase()) {
+        author = p1Display[1].plain;
+        skipP1Set.add(p1Display[1]);
+      }
+    }
+
+    const blocks = [{ type: "cover", id: "sec-cover", title, author, img: cover, page: 1 }];
+    const autoToc = [{ id: "sec-cover", title, page: 1 }];
+    let openP = null;
+    const flushP = () => { if (openP) { blocks.push({ type: "p", html: openP.html, page: openP.page, cls: openP.cls }); openP = null; } };
+
+    for (let pi = 0; pi < allPages.length; pi++) {
+      const pnum = pi + 1;
+      const lines = allPages[pi].filter((l, idx, arr) => {
+        if (pi === 0 && skipP1Set.has(l)) return false;
+        const numOnly = /^[-–—]?\s*\d{1,4}\s*[-–—]?$/.test(l.plain);
+        if (idx === 0 && l.y < l.pageH * 0.13 && (numOnly || (topRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin)) return false;
+        if (idx === arr.length - 1 && l.y > l.pageH * 0.87 && (numOnly || (botRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin)) return false;
+        return true;
+      });
+
+      if (!lines.length) { flushP(); blocks.push({ type: "page_marker", html: "", page: pnum }); continue; }
+
+      let anchored = false;
+      for (const ln of lines) {
+        const centered = ln.x > ln.pageW * 0.22 && (ln.pageW - ln.endX) > ln.pageW * 0.18;
+        if ((ln.fs >= bodyFs * 1.24 && ln.plain.length <= 95) ||
+            (isHeadingLine(ln.plain) && ln.plain.length <= 65 && (centered || ln.bold || ln.fs >= bodyFs * 1.05))) {
+          flushP();
+          const cid = `sec-h-${pnum}-${autoToc.length}`;
+          autoToc.push({ id: cid, title: ln.plain, page: pnum });
+          blocks.push({ type: "chapter", id: cid, label: ln.plain, html: ln.plain, page: pnum });
+          anchored = true;
+          continue;
+        }
+
+        let newPara = !openP, sceneBreak = false;
+        if (openP) {
+          const sameCol = openP.lastPage === pnum && openP.lastCol === ln.colIdx;
+          const dy = sameCol ? (ln.y - openP.lastY) : 0;
+          if (sameCol && dy > bodyFs * 2.15) { newPara = true; sceneBreak = true; }
+          else if ((sameCol && dy > bodyFs * 1.62) || /^[—–«]/.test(ln.plain) || /^-[A-ZÁÉÍÓÚÑ¡¿"']/.test(ln.plain) || (sameCol && ln.x > openP.baseX + bodyFs * 0.9)) {
+            newPara = true;
+          } else if (/[.?!…»:\"]$/.test(openP.lastPlain) && ((openP.lastEndX / openP.lastColRight) < rightRatio - 0.08 || (openP.lastPage !== pnum && openP.lastY < openP.lastPageH * 0.78))) {
+            newPara = true;
+          }
+        }
+
+        if (newPara) {
+          flushP();
+          if (sceneBreak) blocks.push({ type: "scene_break", html: "", page: pnum });
+          anchored = true;
+          openP = {
+            html: ln.rich, page: pnum, cls: /^[—–]/.test(ln.plain) ? "dialogue" : "",
+            lastPage: pnum, lastCol: ln.colIdx, lastY: ln.y, lastEndX: ln.endX,
+            lastColRight: ln.colRight, lastPageH: ln.pageH, lastPlain: ln.plain, baseX: ln.x
+          };
+        } else {
+          const anchor = (!anchored && openP.lastPage !== pnum) ? `<span class="page-anchor" data-page="${pnum}"></span>` : "";
+          if (anchor) anchored = true;
+          openP.html = (/[a-záéíóúñ]-$/i.test(openP.lastPlain) && openP.html.endsWith("-") && !openP.html.endsWith("—"))
+            ? openP.html.slice(0, -1) + anchor + ln.rich
+            : openP.html + " " + anchor + ln.rich;
+          Object.assign(openP, {
+            lastPage: pnum, lastCol: ln.colIdx, lastY: ln.y, lastEndX: ln.endX,
+            lastColRight: ln.colRight, lastPageH: ln.pageH, lastPlain: ln.plain,
+            baseX: Math.min(openP.baseX, ln.x)
+          });
+        }
+      }
+    }
+    flushP();
+
+    const totalWords = blocks.reduce((acc, b) => acc + (b.html ? b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length : 0), 0);
+    return { title, author, totalPages: total, totalWords, cover, hasEmbeddedCover, isScanned, toc: embeddedOutline.length >= 2 ? embeddedOutline : autoToc, footnotes: {}, blocks };
+  } finally {
+    try { await pdf.destroy(); } catch {}
   }
-  flushP();
-
-  const toc = embeddedOutline.length >= 2 ? embeddedOutline : autoToc;
-  const totalWords = blocks.reduce((acc, b) => {
-    if (!b.html) return acc;
-    const w = b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length;
-    return acc + w;
-  }, 0);
-
-  await pdf.destroy();
-
-  return {
-    title,
-    author: metaAuthor,
-    totalPages: total,
-    totalWords,
-    cover: coverThumb,
-    isScanned,
-    toc,
-    footnotes: {},
-    blocks
-  };
 }
 
-// Render a single PDF page cleanly onto a canvas for "Original Dark Mode"
 export async function openPdfDocument(arrayBuffer) {
-  const pdfjs = await getPdfJs();
-  return pdfjs.getDocument({ data: arrayBuffer.slice(0) }).promise;
+  return (await getPdfJs()).getDocument({ data: arrayBuffer.slice(0) }).promise;
 }
 
 export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth) {
   const page = await pdfDoc.getPage(pageNum);
-  const vp1 = page.getViewport({ scale: 1 });
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.2);
-  const scale = (containerWidth / vp1.width) * dpr;
-  const vp = page.getViewport({ scale });
-  canvas.width = Math.round(vp.width);
-  canvas.height = Math.round(vp.height);
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  try {
+    const vp1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: (containerWidth / vp1.width) * Math.min(window.devicePixelRatio || 1, 2.2) });
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  } finally {
+    try { page.cleanup(); } catch {}
+  }
 }
