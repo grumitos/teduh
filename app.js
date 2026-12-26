@@ -196,16 +196,36 @@ const FONT_MAP = {
   legible: 'Verdana, "Segoe UI", system-ui, sans-serif'
 };
 
-const navLang = (navigator.language || "es").toLowerCase();
+function detectBrowserLang() {
+  const list = Array.isArray(navigator.languages) && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+  for (const raw of list) {
+    const code = String(raw || "").toLowerCase();
+    if (code.startsWith("es")) return "es";
+    if (code.startsWith("id") || code.startsWith("in")) return "id";
+    if (code.startsWith("en")) return "en";
+  }
+  return "en";
+}
+
 const DEFAULT_PREFS = {
-  lang: navLang.startsWith("es") ? "es" : (navLang.startsWith("id") || navLang.startsWith("in")) ? "id" : "en",
+  lang: detectBrowserLang(), langManual: false,
   theme: "dark", contrast: 68, blackLift: 0, strokeWeight: 400, letterSpacing: 15,
   focusMode: false, dimmer: 100, fontSize: 20, fontFamily: "classic",
   lineHeight: 162, margin: 22, align: "left", rest20: false, showPill: true, showProgress: true, wakeLock: false
 };
 
-let prefs = (() => { try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem("teduh_prefs_v1") || "{}") }; } catch { return { ...DEFAULT_PREFS }; } })();
+let prefs = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("teduh_prefs_v1") || "{}");
+    const merged = { ...DEFAULT_PREFS, ...saved };
+    if (!merged.langManual) merged.lang = detectBrowserLang();
+    return merged;
+  } catch { return { ...DEFAULT_PREFS }; }
+})();
 const savePrefs = () => { try { localStorage.setItem("teduh_prefs_v1", JSON.stringify(prefs)); } catch {} };
+window.addEventListener("languagechange", () => {
+  if (!prefs.langManual) { prefs.lang = detectBrowserLang(); applyPrefs(); applyLanguage(); }
+});
 const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; return typeof v === "function" ? v(...args) : (v ?? key); };
 
 let libraryBooks = [], libraryLoaded = false, activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
@@ -1772,8 +1792,8 @@ $("btn-lib-settings").addEventListener("click", openSettings);
 
 $("btn-reset-prefs").addEventListener("click", () => {
   preserveReadingAnchor(() => {
-    const keepLang = prefs.lang;
-    prefs = { ...DEFAULT_PREFS, lang: keepLang };
+    const keepLang = prefs.lang, keepManual = !!prefs.langManual;
+    prefs = { ...DEFAULT_PREFS, lang: keepLang, langManual: keepManual };
     applyPrefs();
     syncWakeLock();
     syncRestTimer();
@@ -1784,6 +1804,7 @@ $("btn-reset-prefs").addEventListener("click", () => {
 const updatePref = (key, val, reflow = false) => {
   const fn = () => {
     prefs[key] = val;
+    if (key === "lang") prefs.langManual = true;
     applyPrefs();
     if (key === "lang") applyLanguage();
     else if (key === "wakeLock") syncWakeLock();
