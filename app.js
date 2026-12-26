@@ -231,6 +231,16 @@ const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; retu
 let libraryBooks = [], libraryLoaded = false, activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
 let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
 let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
+const SPEED_KEY = "teduh_speed_v1";
+let readingPace = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SPEED_KEY) || "{}");
+    const wpm = Number(s.wpm), samples = Number(s.samples);
+    if (Number.isFinite(wpm) && wpm >= 90 && wpm <= 550) return { wpm: Math.round(wpm), samples: Math.max(0, Math.round(samples || 0)) };
+  } catch {}
+  return { wpm: 230, samples: 0 };
+})();
+let paceAnchorRatio = null, paceActiveSec = 0;
 let hudOpen = false, hudOpenedAtY = 0, hudAutoHideTimer = null, hudHoverOpened = false, hudHoverHideTimer = null, pillTimer = null, toastTimer = null, undoScrollY = null;
 let wakeLockSentinel = null, restTimerId = null, searchHits = [], searchIndex = -1, deferredInstallPrompt = null;
 let autoScrollActive = false, autoScrollPaused = false, autoScrollTouchHold = false, autoScrollSpeed = 1.0, autoScrollRaf = null, lastFrameTs = 0, touchResumeTimer = null;
@@ -1187,6 +1197,43 @@ function schedulePageDwell(page) {
   }, 6000);
 }
 
+/* ================= ADAPTIVE READING SPEED (REAL-TIME + CROSS-SESSION EMA) ================= */
+const saveReadingPace = () => { try { localStorage.setItem(SPEED_KEY, JSON.stringify(readingPace)); } catch {} };
+
+function currentScrollRatio() {
+  const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  return Math.min(1, Math.max(0, window.scrollY / docH));
+}
+
+function resetPaceAnchor(ratio = currentScrollRatio()) {
+  paceAnchorRatio = ratio;
+  paceActiveSec = 0;
+}
+
+function sampleReadingPace(isSessionEnd = false) {
+  if (!activeRecord || activeViewMode !== "liquid") return;
+  const words = activeRecord.totalWords || 0;
+  if (words < 200 || paceAnchorRatio === null) return;
+  const ratio = currentScrollRatio();
+  const deltaRatio = ratio - paceAnchorRatio;
+  if (deltaRatio < -0.002) { resetPaceAnchor(ratio); return; }
+  const deltaWords = deltaRatio * words;
+  const minSec = isSessionEnd ? 15 : 25;
+  const minWords = isSessionEnd ? 60 : 120;
+  if (paceActiveSec < minSec || deltaWords < minWords) {
+    if (paceActiveSec > 0 && (deltaWords / (paceActiveSec / 60)) > 900) resetPaceAnchor(ratio);
+    return;
+  }
+  const sampleWpm = deltaWords / (paceActiveSec / 60);
+  resetPaceAnchor(ratio);
+  // Ignore idle distractions (<80 WPM) and rapid skimming (>600 WPM)
+  if (sampleWpm < 80 || sampleWpm > 600) return;
+  const alpha = readingPace.samples < 6 ? (1 / (readingPace.samples + 2.5)) : 0.14;
+  readingPace.wpm = Math.round(Math.max(90, Math.min(550, readingPace.wpm * (1 - alpha) + sampleWpm * alpha)));
+  readingPace.samples += 1;
+  saveReadingPace();
+}
+
 function startReadingSessionClock() {
   clearInterval(readTickId);
   lastReadActivityTs = Date.now();
@@ -1194,11 +1241,18 @@ function startReadingSessionClock() {
     if (!activeRecord || document.body.dataset.view !== "reader" || document.visibilityState !== "visible" || document.body.classList.contains("scroll-locked")) return;
     if (!autoScrollActive && Date.now() - lastReadActivityTs > 65000) return;
     activeRecord.readSeconds = (activeRecord.readSeconds || 0) + 10;
+    paceActiveSec += 10;
+    const prevWpm = readingPace.wpm;
+    sampleReadingPace(false);
+    if (readingPace.wpm !== prevWpm) updateReadingTelemetry(false);
     dbPutBook(activeRecord).catch(() => {});
   }, 10000);
 }
 
 function stopReadingSessionClock() {
+  sampleReadingPace(true);
+  paceAnchorRatio = null;
+  paceActiveSec = 0;
   clearTimeout(dwellTimer); dwellTimer = null; dwellPage = 0;
   clearInterval(readTickId); readTickId = null;
 }
@@ -1207,6 +1261,7 @@ function stopReadingSessionClock() {
 function saveSessionState() {
   try {
     if (document.body.dataset.view === "reader" && activeRecord) {
+      sampleReadingPace(true);
       sessionStorage.setItem("teduh_active_book", activeRecord.id);
       sessionStorage.setItem("teduh_scroll_y", String(Math.round(window.scrollY)));
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -1219,6 +1274,11 @@ function saveSessionState() {
   } catch {}
 }
 window.addEventListener("pagehide", saveSessionState);
+document.addEventListener("visibilitychange", () => {
+  if (document.body.dataset.view !== "reader" || !activeRecord) return;
+  if (document.visibilityState === "hidden") sampleReadingPace(true);
+  else { lastReadActivityTs = Date.now(); resetPaceAnchor(); }
+});
 
 /* ================= READER VIEW & DUAL MODE ================= */
 async function openBookFromLibrary(bookId, opts = {}) {
@@ -1433,6 +1493,7 @@ function renderLiquidContent(forcePage = null, restoreY = null) {
     else if (forcePage) jumpToPage(forcePage, false);
     else if (activeRecord.scrollRatio > 0) window.scrollTo(0, Math.round(activeRecord.scrollRatio * Math.max(1, document.documentElement.scrollHeight - window.innerHeight)));
     else window.scrollTo(0, 0);
+    resetPaceAnchor();
     updateReadingTelemetry(false);
   });
 }
@@ -1586,8 +1647,17 @@ function updateReadingTelemetry(fromScroll) {
   $("btn-bookmark").classList.toggle("active", !!(activeRecord.bookmarks || []).some(bm => bm.page === page));
 
   const words = activeRecord.totalWords || 0;
+  if (fromScroll && !isReflowing && activeViewMode === "liquid" && words > 200 && paceAnchorRatio !== null) {
+    const deltaRatio = ratio - paceAnchorRatio;
+    if (deltaRatio < -0.002 || (paceActiveSec > 0 && ((deltaRatio * words) / (paceActiveSec / 60)) > 900)) {
+      resetPaceAnchor(ratio);
+    } else if (paceActiveSec >= 25 && deltaRatio * words >= 120) {
+      sampleReadingPace(false);
+    }
+  }
+  const wpm = Math.max(90, readingPace.wpm || 230);
   $("reading-stats").innerHTML = (words > 200 && activeViewMode === "liquid")
-    ? `<strong>${pct}%</strong> · ${esc(t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / 230))))}`
+    ? `<strong>${pct}%</strong> · ${esc(t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / wpm))))}`
     : `<strong>${pct}%</strong> · ${esc(t("pageOf", page, activeRecord.totalPages))}`;
 
   if (fromScroll) {
@@ -1685,7 +1755,7 @@ function jumpToElement(el, label) {
   if (!el) return;
   const prevY = window.scrollY, prevPage = currentPage;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(() => { window.scrollBy(0, -24); updateReadingTelemetry(false); showPagePill(2000); }, 280);
+  setTimeout(() => { window.scrollBy(0, -24); resetPaceAnchor(); updateReadingTelemetry(false); showPagePill(2000); }, 280);
   if (Math.abs(prevY - (el.getBoundingClientRect().top + window.scrollY)) > 400) offerUndoJump(prevY, prevPage, label || t("jumpedToPage", currentPage));
 }
 
@@ -1694,6 +1764,7 @@ function jumpToPage(targetPage, withUndo = true) {
   if (!entry) return;
   const prevY = window.scrollY, prevPage = currentPage;
   window.scrollTo({ top: Math.max(0, entry.el.getBoundingClientRect().top + window.scrollY - 24), behavior: "auto" });
+  resetPaceAnchor();
   updateReadingTelemetry(false);
   if (withUndo && Math.abs(prevPage - targetPage) >= 2) offerUndoJump(prevY, prevPage, `${t("jumpedToPage", targetPage)} · ${chapterForPage(targetPage)}`);
 }
