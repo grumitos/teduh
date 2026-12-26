@@ -266,6 +266,28 @@ function applyLanguage() {
   if ($("settings-sheet").classList.contains("open")) updateSettingsPreview();
 }
 
+let activeDarkOptics = null, origThemeRefreshTimer = null;
+
+function getActiveDarkOptics() { return activeDarkOptics; }
+
+function scheduleOriginalThemeRefresh() {
+  if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
+  clearTimeout(origThemeRefreshTimer);
+  origThemeRefreshTimer = setTimeout(() => {
+    $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
+      if (s.dataset.rendered !== "1") return;
+      const r = s.getBoundingClientRect();
+      if (r.bottom > -400 && r.top < window.innerHeight + 400) {
+        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth), getActiveDarkOptics()).catch(() => {});
+      } else {
+        const c = s.querySelector("canvas");
+        c.width = 0; c.height = 0;
+        s.dataset.rendered = "0";
+      }
+    });
+  }, 120);
+}
+
 function applyPrefs() {
   const root = document.documentElement;
   root.setAttribute("data-theme", prefs.theme);
@@ -274,6 +296,8 @@ function applyPrefs() {
   const bgRgb = lerpRgb(opt.bg, opt.liftMax, opt.dark ? prefs.blackLift / 100 : 0);
   const inkRgb = lerpRgb(opt.inkMin, opt.inkMax, (prefs.contrast - 35) / 65);
   const bgHex = rgbHex(bgRgb);
+  activeDarkOptics = opt.dark ? { bgRgb, inkRgb } : null;
+  scheduleOriginalThemeRefresh();
 
   root.style.setProperty("--reader-bg", bgHex);
   root.style.setProperty("--reader-bg-rgb", bgRgb.join(", "));
@@ -697,7 +721,7 @@ function renderLibrary() {
           <div class="book-card-title">${esc(b.title)}</div>
           ${b.author ? `<div class="book-card-author">${esc(b.author)}</div>` : ""}
         </div>
-        <button class="book-menu-btn" data-menu-id="${escAttr(b.id)}" aria-label="${escAttr(t("ariaOptions"))}">⋮</button>
+        <button class="book-menu-btn" data-menu-id="${escAttr(b.id)}" aria-label="${escAttr(t("ariaOptions"))}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
       </div>
     </article>`;
   }).join("");
@@ -1184,7 +1208,7 @@ $("btn-orig-zoom").addEventListener("click", () => {
     if (s.dataset.rendered === "1" && activePdfDoc) {
       const r = s.getBoundingClientRect();
       if (r.bottom > -400 && r.top < window.innerHeight + 400) {
-        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth)).catch(() => {});
+        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth), getActiveDarkOptics()).catch(() => {});
       } else {
         const c = s.querySelector("canvas");
         c.width = 0; c.height = 0;
@@ -1324,7 +1348,7 @@ async function renderOriginalDarkStream(forcePage = null, token = mountToken) {
         if (entry.isIntersecting) {
           if (slot.dataset.rendered === "1" || !activePdfDoc) return;
           slot.dataset.rendered = "1";
-          renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, Math.max(280, slot.clientWidth || estW))
+          renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, Math.max(280, slot.clientWidth || estW), getActiveDarkOptics())
             .then(() => {
               if (token !== mountToken) return;
               slot.querySelector(".orig-page-loading")?.classList.add("hidden");
@@ -1805,6 +1829,12 @@ function clearAutoScrollTransform() {
   $("original-wrap").style.transform = "";
 }
 
+function syncAutoScrollToggleIcon() {
+  $("icon-as-pause").classList.toggle("hidden", autoScrollPaused);
+  $("icon-as-play").classList.toggle("hidden", !autoScrollPaused);
+  $("as-toggle").setAttribute("aria-label", t(autoScrollPaused ? "ariaResume" : "ariaPause"));
+}
+
 function startAutoScroll() {
   if (autoScrollActive) return;
   clearTimeout(touchResumeTimer);
@@ -1812,8 +1842,7 @@ function startAutoScroll() {
   autoScrollPaused = false;
   autoScrollTouchHold = false;
   autoScrollNeedsSync = true;
-  $("as-toggle").textContent = "⏸";
-  $("as-toggle").setAttribute("aria-label", t("ariaPause"));
+  syncAutoScrollToggleIcon();
   $("autoscroll-pill").classList.add("open");
   $("btn-autoscroll").classList.add("active");
   document.body.classList.add("autoscroll-open");
@@ -1871,8 +1900,7 @@ $("as-stop").addEventListener("click", stopAutoScroll);
 $("as-toggle").addEventListener("click", () => {
   autoScrollPaused = !autoScrollPaused;
   if (autoScrollPaused) { clearAutoScrollTransform(); autoScrollNeedsSync = true; }
-  $("as-toggle").textContent = autoScrollPaused ? "▶" : "⏸";
-  $("as-toggle").setAttribute("aria-label", t(autoScrollPaused ? "ariaResume" : "ariaPause"));
+  syncAutoScrollToggleIcon();
 });
 $("as-slower").addEventListener("click", () => { autoScrollSpeed = Math.max(0.3, Math.round((autoScrollSpeed - 0.2) * 10) / 10); $("as-speed-label").textContent = autoScrollSpeed.toFixed(1) + "×"; });
 $("as-faster").addEventListener("click", () => { autoScrollSpeed = Math.min(3.0, Math.round((autoScrollSpeed + 0.2) * 10) / 10); $("as-speed-label").textContent = autoScrollSpeed.toFixed(1) + "×"; });

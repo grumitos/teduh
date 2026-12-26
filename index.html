@@ -136,11 +136,20 @@
     </footer>
 
     <div id="autoscroll-pill">
-      <button id="as-toggle" data-i18n-aria="ariaPause">⏸</button>
-      <button id="as-slower" data-i18n-aria="ariaSlower">−</button>
+      <button id="as-toggle" data-i18n-aria="ariaPause">
+        <svg id="icon-as-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg id="icon-as-play" class="hidden" viewBox="0 0 24 24"><polygon points="7 4 19 12 7 20 7 4"/></svg>
+      </button>
+      <button id="as-slower" data-i18n-aria="ariaSlower">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
       <span class="as-speed" id="as-speed-label">1.0×</span>
-      <button id="as-faster" data-i18n-aria="ariaFaster">+</button>
-      <button id="as-stop" data-i18n-aria="close">✕</button>
+      <button id="as-faster" data-i18n-aria="ariaFaster">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="as-stop" data-i18n-aria="close">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
 
     <div id="selection-bar">

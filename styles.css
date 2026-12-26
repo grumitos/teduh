@@ -33,7 +33,7 @@
   --img-filter: brightness(0.84) contrast(1.02);
   --diagram-filter: invert(0.88) hue-rotate(180deg) contrast(1.04);
   --diagram-blend: screen;
-  --orig-page-filter: invert(0.88) hue-rotate(180deg) contrast(1.03);
+  --orig-page-filter: none;
 
   --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
   --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.30), 0 2px 6px 2px rgba(0, 0, 0, 0.18);
@@ -63,7 +63,6 @@
   --md-sys-color-outline-variant: #32353d;
   --img-filter: brightness(0.76) contrast(1.04);
   --diagram-filter: invert(0.90) hue-rotate(180deg) contrast(1.06);
-  --orig-page-filter: invert(0.92) hue-rotate(180deg) contrast(1.06);
 }
 
 /* Pantone 13-1520 Rose Quartz (#F7CAC9) — Dark M3 Tonal Palette */
@@ -86,7 +85,6 @@
   --mark-bg: rgba(247, 202, 201, 0.24);
   --search-bg: rgba(247, 202, 201, 0.30);
   --search-active: rgba(247, 202, 201, 0.56);
-  --orig-page-filter: invert(0.88) sepia(0.08) hue-rotate(165deg) contrast(1.02);
 }
 
 /* Pantone 15-3919 Serenity (#92A8D1) — Dark M3 Tonal Palette */
@@ -109,7 +107,6 @@
   --mark-bg: rgba(146, 168, 209, 0.26);
   --search-bg: rgba(146, 168, 209, 0.32);
   --search-active: rgba(146, 168, 209, 0.56);
-  --orig-page-filter: invert(0.88) hue-rotate(185deg) contrast(1.02);
 }
 
 [data-theme="slate"] {
@@ -121,7 +118,6 @@
   --md-sys-color-outline-variant: #4d5461;
   --img-filter: brightness(0.86);
   --diagram-filter: invert(0.86) hue-rotate(180deg) contrast(1.02);
-  --orig-page-filter: invert(0.86) hue-rotate(180deg) contrast(1.02);
 }
 
 [data-theme="rose-light"], [data-theme="serenity-light"], [data-theme="sepia"], [data-theme="light"] {
@@ -332,7 +328,8 @@ body.focus-mode[data-view="reader"] #focus-mask { opacity: 1; }
 .book-card-info { flex: 1; min-width: 0; }
 .book-card-title { font-size: 14px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.32; margin-bottom: 3px; }
 .book-card-author { font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.book-menu-btn { flex-shrink: 0; width: 28px; height: 32px; margin: -4px -8px 0 0; border-radius: 9999px; border: none; background: transparent; color: var(--md-sys-color-on-surface-variant); opacity: 0.65; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.book-menu-btn { flex-shrink: 0; width: 30px; height: 32px; margin: -4px -8px 0 0; border-radius: 9999px; border: none; background: transparent; color: var(--md-sys-color-on-surface-variant); opacity: 0.68; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity 0.15s ease, background-color 0.15s ease; }
+.book-menu-btn svg { width: 18px; height: 18px; fill: currentColor; }
 .book-menu-btn:active { opacity: 1; background: var(--md-sys-state-pressed); }
 .modal-sub { margin: 0 0 16px !important; font-size: 13px !important; color: var(--md-sys-color-on-surface-variant); }
 
@@ -597,7 +594,9 @@ body.focus-mode .sheet-preview-focus { opacity: 1; }
 }
 #autoscroll-pill.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
 body.hud-open #autoscroll-pill.open { bottom: calc(var(--sab) + 108px); }
-#autoscroll-pill button { border: none; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); width: 36px; height: 36px; border-radius: 50%; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#autoscroll-pill button { border: none; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.15s ease, transform 0.14s var(--md-ease); }
+#autoscroll-pill button:active { transform: scale(0.93); }
+#autoscroll-pill button svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #autoscroll-pill .as-speed { font-size: 13px; color: var(--md-sys-color-primary); font-weight: 500; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Dark-safe M3 Snackbar: tonal container (never blinds with white in dark mode), positioned clear of HUD, pill & FAB */

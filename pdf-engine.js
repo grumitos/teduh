@@ -377,17 +377,87 @@ export async function openPdfDocument(arrayBuffer) {
   return (await getPdfJs()).getDocument({ data: arrayBuffer.slice(0) }).promise;
 }
 
-export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth) {
+function extractImageRects(ops, vp, pdfjs) {
+  const stack = [], rects = [];
+  let ctm = vp.transform.slice();
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const fn = ops.fnArray[i], args = ops.argsArray[i];
+    if (fn === pdfjs.OPS.save) stack.push(ctm.slice());
+    else if (fn === pdfjs.OPS.restore) ctm = stack.pop() || vp.transform.slice();
+    else if (fn === pdfjs.OPS.transform) ctm = pdfjs.Util.transform(ctm, args);
+    else if (fn === pdfjs.OPS.paintImageXObject || fn === pdfjs.OPS.paintInlineImageXObject) {
+      const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]]);
+      const x0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[0]))));
+      const y0 = Math.max(0, Math.floor(Math.min(...pts.map(p => p[1]))));
+      const x1 = Math.min(Math.round(vp.width), Math.ceil(Math.max(...pts.map(p => p[0]))));
+      const y1 = Math.min(Math.round(vp.height), Math.ceil(Math.max(...pts.map(p => p[1]))));
+      if (x1 - x0 >= 24 && y1 - y0 >= 24) rects.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+  }
+  return rects;
+}
+
+function isColorPhotoPatch(data) {
+  const step = Math.max(4, Math.floor(data.length / 4 / 450) * 4);
+  let samples = 0, colorful = 0;
+  for (let i = 0; i < data.length; i += step) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (spread > 26) colorful++;
+    samples++;
+  }
+  return samples > 0 && (colorful / samples) >= 0.08;
+}
+
+export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth, darkTheme = null) {
+  const pdfjs = await getPdfJs();
   const page = await pdfDoc.getPage(pageNum);
   try {
     const vp1 = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: (containerWidth / vp1.width) * Math.min(window.devicePixelRatio || 1, 2.2) });
     canvas.width = Math.round(vp.width);
     canvas.height = Math.round(vp.height);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: !!darkTheme });
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    if (darkTheme) {
+      // Save true-color photographic/cover patches before inverting paper & text
+      const photoPatches = [];
+      try {
+        const ops = await page.getOperatorList();
+        for (const r of extractImageRects(ops, vp, pdfjs)) {
+          const patch = ctx.getImageData(r.x, r.y, r.w, r.h);
+          if (isColorPhotoPatch(patch.data)) {
+            // Soften brightness slightly (0.88x) so photos sit comfortably on dark surfaces
+            const pd = patch.data;
+            for (let i = 0; i < pd.length; i += 4) {
+              pd[i] = (pd[i] * 0.88) | 0;
+              pd[i + 1] = (pd[i + 1] * 0.88) | 0;
+              pd[i + 2] = (pd[i + 2] * 0.88) | 0;
+            }
+            photoPatches.push({ r, patch });
+          }
+        }
+      } catch {}
+
+      // Adapt white paper -> active dark theme bg, black text -> active ink (preserving B&W diagrams as light-on-dark)
+      const [br, bg, bb] = darkTheme.bgRgb;
+      const [ir, ig, ib] = darkTheme.inkRgb;
+      const full = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = full.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const inv = 1 - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+        d[i] = (br + (ir - br) * inv) | 0;
+        d[i + 1] = (bg + (ig - bg) * inv) | 0;
+        d[i + 2] = (bb + (ib - bb) * inv) | 0;
+      }
+      ctx.putImageData(full, 0, 0);
+
+      // Restore true-color photos & covers cleanly on top
+      for (const { r, patch } of photoPatches) ctx.putImageData(patch, r.x, r.y);
+    }
   } finally {
     try { page.cleanup(); } catch {}
   }
