@@ -182,7 +182,12 @@
       <div class="sheet-handle"></div>
       <div class="sheet-head-row">
         <span class="sheet-title" data-i18n="settingsTitle"></span>
-        <button class="m3-text-btn" id="btn-reset-prefs" data-i18n="resetDefaults"></button>
+        <div class="sheet-head-actions">
+          <button class="m3-text-btn" id="btn-reset-prefs" data-i18n="resetDefaults"></button>
+          <button class="m3-icon-btn" id="btn-close-settings" data-i18n-aria="close">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
       <div class="sheet-preview" id="settings-preview" aria-hidden="true">
         <div class="sheet-preview-text" id="preview-text"></div>

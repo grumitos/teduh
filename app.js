@@ -433,26 +433,28 @@ function pushOverlayHistoryIfLibrary() {
   }
 }
 
-function getVisibleReadingParagraphs() {
-  if (document.body.dataset.view !== "reader" || activeViewMode !== "liquid") return [];
-  const out = [];
-  for (const p of $("reader-wrap").querySelectorAll("p")) {
-    const r = p.getBoundingClientRect();
-    if (r.bottom > 85 && r.top < window.innerHeight * 0.78) {
-      const txt = p.textContent.replace(/\s+/g, " ").trim();
-      if (txt.length >= 18) {
-        out.push({ cls: p.classList.contains("dialogue") ? "dialogue" : "", text: txt.slice(0, 260) });
-        if (out.length >= 2) break;
+function updateSettingsPreview() {
+  const box = $("preview-text");
+  box.innerHTML = "";
+  if (document.body.dataset.view === "reader" && activeViewMode === "liquid") {
+    const frag = document.createDocumentFragment();
+    let count = 0;
+    for (const el of $("reader-wrap").children) {
+      if (!/^(P|BLOCKQUOTE|DIV)$/.test(el.tagName) || el.classList.contains("scene-break") || el.classList.contains("chapter-heading")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > 85 && r.top < window.innerHeight * 0.8 && el.textContent.trim().length >= 16) {
+        const clone = el.cloneNode(true);
+        clone.removeAttribute("id");
+        clone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+        frag.appendChild(clone);
+        if (++count >= 2) break;
       }
     }
+    if (count > 0) { box.appendChild(frag); return; }
   }
-  return out;
-}
-
-function updateSettingsPreview() {
-  const paras = getVisibleReadingParagraphs();
-  const list = paras.length ? paras : [{ cls: "", text: t("previewSample") }];
-  $("preview-text").innerHTML = list.map(p => `<p${p.cls ? ` class="${p.cls}"` : ""}>${esc(p.text)}</p>`).join("");
+  const p = document.createElement("p");
+  p.textContent = t("previewSample");
+  box.appendChild(p);
 }
 
 function closeModal() {
@@ -497,8 +499,15 @@ function openSettings() {
   syncBodyLock();
 }
 
+function toggleSettings() {
+  if ($("settings-sheet").classList.contains("open")) closeAllOverlays();
+  else openSettings();
+}
+
 $("backdrop").addEventListener("click", closeAllOverlays);
+$("backdrop").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") closeAllOverlays(); });
 $("backdrop").addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+$("btn-close-settings").addEventListener("click", closeAllOverlays);
 
 // Strict touch boundary lock for modal overlay (iOS Safari + Android Chrome)
 (function bindModalScrollLock() {
@@ -1801,8 +1810,8 @@ $("btn-search-next").addEventListener("click", () => focusSearchHit(searchIndex 
 $("btn-search-prev").addEventListener("click", () => focusSearchHit(searchIndex - 1));
 
 /* ================= DATA-DRIVEN SETTINGS BINDINGS (WITH ANCHOR PRESERVATION) ================= */
-$("btn-settings").addEventListener("click", openSettings);
-$("btn-lib-settings").addEventListener("click", openSettings);
+$("btn-settings").addEventListener("click", toggleSettings);
+$("btn-lib-settings").addEventListener("click", toggleSettings);
 
 $("btn-reset-prefs").addEventListener("click", () => {
   preserveReadingAnchor(() => {
