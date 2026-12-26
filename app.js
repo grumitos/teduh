@@ -328,7 +328,6 @@ function applyPrefs() {
   root.style.setProperty("--letter-spacing", (prefs.letterSpacing / 1000).toFixed(3) + "em");
   root.style.setProperty("--dimmer", ((100 - prefs.dimmer) / 100).toFixed(2));
   root.style.setProperty("--font-size", prefs.fontSize + "px");
-  root.style.setProperty("--preview-lines", prefs.fontSize >= 25 ? "2" : "3");
   root.style.setProperty("--font-family", FONT_MAP[prefs.fontFamily] || FONT_MAP.classic);
   root.style.setProperty("--line-height", (prefs.lineHeight / 100).toFixed(2));
   root.style.setProperty("--pad-x", prefs.margin + "px");
@@ -434,26 +433,26 @@ function pushOverlayHistoryIfLibrary() {
   }
 }
 
-function getVisibleReadingSnippet() {
-  if (document.body.dataset.view !== "reader" || activeViewMode !== "liquid") return "";
-  const parts = [];
-  let len = 0;
+function getVisibleReadingParagraphs() {
+  if (document.body.dataset.view !== "reader" || activeViewMode !== "liquid") return [];
+  const out = [];
   for (const p of $("reader-wrap").querySelectorAll("p")) {
     const r = p.getBoundingClientRect();
-    if (r.bottom > 85 && r.top < window.innerHeight * 0.75) {
+    if (r.bottom > 85 && r.top < window.innerHeight * 0.78) {
       const txt = p.textContent.replace(/\s+/g, " ").trim();
-      if (txt.length >= 25) {
-        parts.push(txt);
-        len += txt.length;
-        if (len >= 220) break;
+      if (txt.length >= 18) {
+        out.push({ cls: p.classList.contains("dialogue") ? "dialogue" : "", text: txt.slice(0, 260) });
+        if (out.length >= 2) break;
       }
     }
   }
-  return parts.join(" ").slice(0, 280);
+  return out;
 }
 
 function updateSettingsPreview() {
-  $("preview-text").textContent = getVisibleReadingSnippet() || t("previewSample");
+  const paras = getVisibleReadingParagraphs();
+  const list = paras.length ? paras : [{ cls: "", text: t("previewSample") }];
+  $("preview-text").innerHTML = list.map(p => `<p${p.cls ? ` class="${p.cls}"` : ""}>${esc(p.text)}</p>`).join("");
 }
 
 function closeModal() {
