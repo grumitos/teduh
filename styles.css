@@ -485,10 +485,10 @@ input[type="range"].m3-slider::-moz-range-thumb { width: 20px; height: 20px; bor
 .bm-del { background: none; border: none; color: var(--md-sys-color-on-surface-variant); font-size: 12px; font-weight: 500; cursor: pointer; padding: 2px 6px; }
 .empty-state { text-align: center; padding: 36px 18px; color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 1.5; }
 
-/* Settings Bottom Sheet — fixed header + pinned live preview + clipped scroll area */
+/* Settings Bottom Sheet — M3 expanded modal sheet (~92dvh) with fixed header + pinned live preview */
 #settings-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 650;
-  max-height: 78dvh; display: flex; flex-direction: column; overflow: hidden;
+  max-height: min(92dvh, calc(100dvh - var(--sat) - 32px)); display: flex; flex-direction: column; overflow: hidden;
   background: var(--md-sys-color-surface-container-low); border-radius: 28px 28px 0 0;
   padding-bottom: var(--sab); transform: translateY(104%);
   transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1); box-shadow: var(--md-elev-3);
@@ -496,18 +496,18 @@ input[type="range"].m3-slider::-moz-range-thumb { width: 20px; height: 20px; bor
 #settings-sheet.open { transform: translateY(0); }
 
 .sheet-drag-zone {
-  padding: 12px 20px 12px; touch-action: none; cursor: grab; flex-shrink: 0;
+  padding: 10px 20px 10px; touch-action: none; cursor: grab; flex-shrink: 0;
   background: var(--md-sys-color-surface-container-low);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
-.sheet-handle { width: 32px; height: 4px; border-radius: 9999px; background: var(--md-sys-color-outline); opacity: 0.45; margin: 0 auto 6px; }
-.sheet-head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sheet-handle { width: 32px; height: 4px; border-radius: 9999px; background: var(--md-sys-color-outline); opacity: 0.45; margin: 0 auto 4px; }
+.sheet-head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .sheet-title { font-size: 15px; font-weight: 500; color: var(--md-sys-color-on-surface); }
 
 .sheet-preview {
-  position: relative; min-height: 88px; max-height: 126px; border-radius: 14px; overflow: hidden;
+  position: relative; min-height: 80px; max-height: 112px; border-radius: 14px; overflow: hidden;
   background: var(--reader-bg); border: 1px solid var(--md-sys-color-outline-variant);
-  padding: 10px var(--pad-x); display: flex; align-items: center;
+  padding: 9px var(--pad-x); display: flex; align-items: center;
 }
 .sheet-preview-text {
   width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--preview-lines, 3); overflow: hidden;
