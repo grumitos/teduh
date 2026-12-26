@@ -499,14 +499,14 @@ function updateSettingsPreview() {
 }
 
 function closeModal() {
-  $("modal-overlay").classList.remove("open", "lightbox-mode");
+  $("modal-overlay").classList.remove("open");
   syncBodyLock();
 }
 
 function closeAllOverlays() {
   $("outline-drawer").classList.remove("open");
   $("settings-sheet").classList.remove("open");
-  $("backdrop").classList.remove("open", "reader-scrim");
+  $("backdrop").classList.remove("open");
   document.body.classList.remove("settings-open");
   $("btn-settings")?.classList.remove("active");
   $("btn-lib-settings")?.classList.remove("active");
@@ -551,7 +551,9 @@ function openSettings() {
   $("backdrop").classList.toggle("reader-scrim", document.body.dataset.view === "reader");
   $("backdrop").classList.add("open");
   syncBodyLock();
-  requestAnimationFrame(() => $("theme-grid").querySelector(".theme-swatch.active")?.scrollIntoView({ inline: "nearest", block: "nearest" }));
+  if (window.matchMedia("(max-width: 919px)").matches) {
+    requestAnimationFrame(() => $("theme-grid").querySelector(".theme-swatch.active")?.scrollIntoView({ inline: "nearest", block: "nearest" }));
+  }
 }
 
 function toggleSettings() {
@@ -560,7 +562,6 @@ function toggleSettings() {
 }
 
 $("backdrop").addEventListener("click", closeAllOverlays);
-$("backdrop").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") closeAllOverlays(); });
 $("backdrop").addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 $("btn-close-settings").addEventListener("click", closeAllOverlays);
 
