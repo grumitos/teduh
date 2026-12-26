@@ -296,26 +296,64 @@ function applyLanguage() {
   if ($("settings-sheet").classList.contains("open")) updateSettingsPreview();
 }
 
-let activeDarkOptics = null, origThemeRefreshTimer = null;
+let activeDarkOptics = null, origThemeRefreshTimer = null, origPinchTimer = null, origPinchScale = 1;
 
 function getActiveDarkOptics() { return activeDarkOptics; }
 
-function scheduleOriginalThemeRefresh() {
+function getOrigTargetWidth() {
+  const wrapW = $("original-wrap")?.clientWidth || window.innerWidth;
+  return Math.max(280, Math.round(Math.min(Math.max(280, wrapW - 16), 844) * origZoom));
+}
+
+function renderOrigSlot(slot, token = mountToken) {
+  if (!activePdfDoc || !slot) return;
+  const canvas = slot.querySelector("canvas");
+  const gen = (+slot.dataset.gen || 0) + 1;
+  slot.dataset.gen = String(gen);
+  slot.dataset.rendered = "1";
+  const isStale = () => token !== mountToken || !activePdfDoc || +slot.dataset.gen !== gen;
+  renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, getOrigTargetWidth(), getActiveDarkOptics(), origPinchScale, isStale)
+    .then(ok => {
+      if (!ok || isStale()) return;
+      canvas.classList.add("ready");
+      slot.querySelector(".orig-page-loading")?.classList.add("hidden");
+      slot.style.minHeight = "auto";
+    })
+    .catch(() => { if (!isStale()) slot.dataset.rendered = "0"; });
+}
+
+function refreshVisibleOriginalPages(delay = 120) {
   if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
   clearTimeout(origThemeRefreshTimer);
   origThemeRefreshTimer = setTimeout(() => {
+    if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
     $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
       if (s.dataset.rendered !== "1") return;
       const r = s.getBoundingClientRect();
       if (r.bottom > -400 && r.top < window.innerHeight + 400) {
-        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth), getActiveDarkOptics()).catch(() => {});
+        renderOrigSlot(s);
       } else {
         const c = s.querySelector("canvas");
-        c.width = 0; c.height = 0;
+        c.width = 0; c.height = 0; c.classList.remove("ready");
         s.dataset.rendered = "0";
+        s.querySelector(".orig-page-loading")?.classList.remove("hidden");
       }
     });
-  }, 120);
+  }, delay);
+}
+const scheduleOriginalThemeRefresh = () => refreshVisibleOriginalPages(120);
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => {
+    if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
+    const sc = Math.max(1, Math.min(window.visualViewport.scale || 1, 2.6));
+    if (Math.abs(sc - origPinchScale) < 0.22) return;
+    clearTimeout(origPinchTimer);
+    origPinchTimer = setTimeout(() => {
+      origPinchScale = sc;
+      refreshVisibleOriginalPages(0);
+    }, 220);
+  });
 }
 
 function syncMetaThemeColor() {
@@ -1372,8 +1410,12 @@ function updateModeChip() {
   $("btn-view-mode").classList.toggle("hidden", !show);
   $("btn-orig-zoom").classList.toggle("hidden", !(show && activeViewMode === "original"));
   if (!show) return;
-  $("btn-view-mode").textContent = activeViewMode === "liquid" ? t("modeLiquid") : t("modeOriginal");
-  $("btn-view-mode").classList.toggle("selected", activeViewMode === "original");
+  const isOrig = activeViewMode === "original";
+  const label = isOrig ? t("modeLiquid") : t("modeOriginal");
+  $("btn-view-mode").classList.toggle("active", isOrig);
+  $("btn-view-mode").setAttribute("aria-pressed", String(isOrig));
+  $("btn-view-mode").setAttribute("aria-label", label);
+  $("btn-view-mode").setAttribute("title", label);
   $("btn-orig-zoom").textContent = `${Math.round(origZoom * 100)}%`;
 }
 
@@ -1389,26 +1431,30 @@ $("btn-view-mode").addEventListener("click", async () => {
 });
 
 $("btn-orig-zoom").addEventListener("click", () => {
-  const levels = [1, 1.35, 1.75];
+  const levels = [1, 1.4, 1.85];
   origZoom = levels[(levels.indexOf(origZoom) + 1) % levels.length];
   $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
     s.style.width = `${origZoom * 100}%`;
-    // Force crisp re-render at new target width for already-visible slots
-    if (s.dataset.rendered === "1" && activePdfDoc) {
-      const r = s.getBoundingClientRect();
-      if (r.bottom > -400 && r.top < window.innerHeight + 400) {
-        renderOriginalPageToCanvas(activePdfDoc, +s.dataset.page, s.querySelector("canvas"), Math.max(280, s.clientWidth), getActiveDarkOptics()).catch(() => {});
-      } else {
-        const c = s.querySelector("canvas");
-        c.width = 0; c.height = 0;
-        s.dataset.rendered = "0";
-      }
+    if (s.dataset.rendered !== "1") {
+      const baseH = +s.dataset.estH || 420;
+      s.style.minHeight = Math.round(baseH * origZoom) + "px";
+      return;
+    }
+    const r = s.getBoundingClientRect();
+    if (r.bottom > -400 && r.top < window.innerHeight + 400) {
+      renderOrigSlot(s);
+    } else {
+      const c = s.querySelector("canvas");
+      c.width = 0; c.height = 0; c.classList.remove("ready");
+      s.dataset.rendered = "0";
+      s.querySelector(".orig-page-loading")?.classList.remove("hidden");
     }
   });
   updateModeChip();
 });
 
 async function cleanupOriginalPdf() {
+  origPinchScale = 1;
   if (origObserver) { origObserver.disconnect(); origObserver = null; }
   if (activePdfDoc) { try { await activePdfDoc.destroy(); } catch {} activePdfDoc = null; }
   $("original-wrap").innerHTML = "";
@@ -1539,18 +1585,11 @@ async function renderOriginalDarkStream(forcePage = null, token = mountToken, re
         const canvas = slot.querySelector("canvas");
         if (entry.isIntersecting) {
           if (slot.dataset.rendered === "1" || !activePdfDoc) return;
-          slot.dataset.rendered = "1";
-          renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, Math.max(280, slot.clientWidth || estW), getActiveDarkOptics())
-            .then(() => {
-              if (token !== mountToken) return;
-              slot.querySelector(".orig-page-loading")?.classList.add("hidden");
-              slot.style.minHeight = "auto";
-            })
-            .catch(() => { slot.dataset.rendered = "0"; });
+          renderOrigSlot(slot, token);
         } else if (slot.dataset.rendered === "1") {
-          const h = slot.offsetHeight || +slot.dataset.estH || estH;
+          const h = slot.offsetHeight || Math.round((+slot.dataset.estH || estH) * origZoom);
           slot.style.minHeight = h + "px";
-          canvas.width = 0; canvas.height = 0;
+          canvas.width = 0; canvas.height = 0; canvas.classList.remove("ready");
           slot.dataset.rendered = "0";
           slot.querySelector(".orig-page-loading")?.classList.remove("hidden");
         }

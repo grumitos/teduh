@@ -409,18 +409,32 @@ function isColorPhotoPatch(data) {
   return samples > 0 && (colorful / samples) >= 0.08;
 }
 
-export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth, darkTheme = null) {
+export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth, darkTheme = null, zoomBoost = 1, isStale = null) {
   const pdfjs = await getPdfJs();
   const page = await pdfDoc.getPage(pageNum);
   try {
+    if (isStale?.()) return false;
     const vp1 = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: (containerWidth / vp1.width) * Math.min(window.devicePixelRatio || 1, 2.2) });
-    canvas.width = Math.round(vp.width);
-    canvas.height = Math.round(vp.height);
-    const ctx = canvas.getContext("2d", { willReadFrequently: !!darkTheme });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    // Supersample (>=2x) for vector-sharp text on desktop & mobile zoom while staying within safe GPU budget
+    const baseDpr = Math.max(window.devicePixelRatio || 1, 2);
+    let scale = (containerWidth / vp1.width) * Math.min(baseDpr * Math.max(1, zoomBoost), 3.6);
+    const maxPixels = 10_000_000;
+    const estPixels = (vp1.width * scale) * (vp1.height * scale);
+    if (estPixels > maxPixels) scale *= Math.sqrt(maxPixels / estPixels);
+
+    const vp = page.getViewport({ scale });
+    const w = Math.max(1, Math.round(vp.width));
+    const h = Math.max(1, Math.round(vp.height));
+
+    // Double-buffer offscreen so white PDF paper NEVER flashes on screen in dark themes
+    const buf = document.createElement("canvas");
+    buf.width = w;
+    buf.height = h;
+    const bctx = buf.getContext("2d", { willReadFrequently: !!darkTheme });
+    bctx.fillStyle = "#ffffff";
+    bctx.fillRect(0, 0, w, h);
+    await page.render({ canvasContext: bctx, viewport: vp }).promise;
+    if (isStale?.()) { buf.width = 0; buf.height = 0; return false; }
 
     if (darkTheme) {
       // Save true-color photographic/cover patches before inverting paper & text
@@ -428,9 +442,8 @@ export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, contai
       try {
         const ops = await page.getOperatorList();
         for (const r of extractImageRects(ops, vp, pdfjs)) {
-          const patch = ctx.getImageData(r.x, r.y, r.w, r.h);
+          const patch = bctx.getImageData(r.x, r.y, r.w, r.h);
           if (isColorPhotoPatch(patch.data)) {
-            // Soften brightness slightly (0.88x) so photos sit comfortably on dark surfaces
             const pd = patch.data;
             for (let i = 0; i < pd.length; i += 4) {
               pd[i] = (pd[i] * 0.88) | 0;
@@ -441,11 +454,12 @@ export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, contai
           }
         }
       } catch {}
+      if (isStale?.()) { buf.width = 0; buf.height = 0; return false; }
 
       // Adapt white paper -> active dark theme bg, black text -> active ink (preserving B&W diagrams as light-on-dark)
       const [br, bg, bb] = darkTheme.bgRgb;
       const [ir, ig, ib] = darkTheme.inkRgb;
-      const full = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const full = bctx.getImageData(0, 0, w, h);
       const d = full.data;
       for (let i = 0; i < d.length; i += 4) {
         const inv = 1 - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
@@ -453,11 +467,19 @@ export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, contai
         d[i + 1] = (bg + (ig - bg) * inv) | 0;
         d[i + 2] = (bb + (ib - bb) * inv) | 0;
       }
-      ctx.putImageData(full, 0, 0);
+      bctx.putImageData(full, 0, 0);
 
       // Restore true-color photos & covers cleanly on top
-      for (const { r, patch } of photoPatches) ctx.putImageData(patch, r.x, r.y);
+      for (const { r, patch } of photoPatches) bctx.putImageData(patch, r.x, r.y);
     }
+
+    if (isStale?.() || !canvas.isConnected) { buf.width = 0; buf.height = 0; return false; }
+    // Atomic single blit onto the visible canvas
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawImage(buf, 0, 0);
+    buf.width = 0; buf.height = 0;
+    return true;
   } finally {
     try { page.cleanup(); } catch {}
   }

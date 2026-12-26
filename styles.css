@@ -375,9 +375,10 @@ body.focus-mode #reader-wrap { padding-bottom: 44dvh; }
 #reader-wrap em, #preview-text em { font-style: italic; }
 #reader-wrap strong, #preview-text strong { font-weight: 600; color: var(--reader-heading); }
 
-#original-wrap { width: 100%; max-width: 860px; margin: 0 auto; padding: calc(var(--sat) + 16px) 8px calc(var(--sab) + 100px); display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-x: auto; }
-.orig-page-slot { position: relative; width: 100%; background: var(--md-sys-color-surface-container); border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 420px; }
-.orig-page-slot canvas { width: 100%; height: auto; display: block; filter: var(--orig-page-filter); }
+#original-wrap { width: 100%; max-width: 860px; margin: 0 auto; padding: calc(var(--sat) + 16px) 8px calc(var(--sab) + 100px); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; overflow-x: auto; }
+.orig-page-slot { position: relative; width: 100%; margin-inline: auto; flex-shrink: 0; background: var(--md-sys-color-surface-container-low); border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 420px; }
+.orig-page-slot canvas { width: 100%; height: auto; display: block; filter: var(--orig-page-filter); opacity: 0; transition: opacity var(--md-dur-fast) var(--md-ease); }
+.orig-page-slot canvas.ready { opacity: 1; }
 .orig-page-loading { position: absolute; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
 
 /* Book Editorial Elements */
