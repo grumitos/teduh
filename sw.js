@@ -1,7 +1,6 @@
-const CACHE_NAME = "teduh-v14";
+const CACHE_NAME = "teduh-v15";
 const CORE_ASSETS = [
   "./",
-  "./index.html",
   "./styles.css",
   "./app.js",
   "./pdf-engine.js",
@@ -14,12 +13,17 @@ const CORE_ASSETS = [
   "./icons/icon.svg"
 ];
 
-const APP_SHELL_RE = /^\/(?:|index\.html|styles\.css|app\.js|pdf-engine\.js|manifest\.json|book_data\.json)$/;
+const APP_SHELL_RE = /^\/(?:styles\.css|app\.js|pdf-engine\.js|manifest\.json|book_data\.json)$/;
+
+// Strip redirected flag so Chrome never rejects a SW navigation response with ERR_FAILED
+const cleanResponse = resp => (resp && resp.redirected
+  ? new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: resp.headers })
+  : resp);
 
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then(c => Promise.all(CORE_ASSETS.map(a => fetch(a, { cache: "no-cache" }).then(r => r.ok ? c.put(a, r) : null))))
+      .then(c => Promise.all(CORE_ASSETS.map(a => fetch(a, { cache: "no-cache" }).then(r => r.ok ? c.put(a, cleanResponse(r)) : null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -37,16 +41,32 @@ self.addEventListener("fetch", e => {
   const sameOrigin = url.origin === self.location.origin;
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
 
-  // Network-First for app shell & navigations so phones always receive updates immediately when online
-  if (sameOrigin && (e.request.mode === "navigate" || APP_SHELL_RE.test(url.pathname))) {
+  // Always serve navigations (including legacy installed PWA /index.html) from non-redirecting "./"
+  if (sameOrigin && e.request.mode === "navigate") {
+    e.respondWith(
+      fetch("./", { cache: "no-cache" }).then(resp => {
+        const clean = cleanResponse(resp);
+        if (clean && clean.status === 200) {
+          const copy = clean.clone();
+          caches.open(CACHE_NAME).then(c => c.put("./", copy));
+        }
+        return clean;
+      }).catch(async () => cleanResponse(await caches.match("./")) || Response.error())
+    );
+    return;
+  }
+
+  // Network-First for app shell JS/CSS/JSON so phones always receive updates immediately when online
+  if (sameOrigin && APP_SHELL_RE.test(url.pathname)) {
     e.respondWith(
       fetch(e.request, { cache: "no-cache" }).then(resp => {
-        if (resp && resp.status === 200) {
-          const copy = resp.clone();
+        const clean = cleanResponse(resp);
+        if (clean && clean.status === 200) {
+          const copy = clean.clone();
           caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
         }
-        return resp;
-      }).catch(async () => (await caches.match(e.request)) || (e.request.mode === "navigate" ? await caches.match("./index.html") : null) || Response.error())
+        return clean;
+      }).catch(async () => (await caches.match(e.request)) || Response.error())
     );
     return;
   }

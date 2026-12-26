@@ -1,7 +1,7 @@
 {
   "name": "Teduh",
   "short_name": "Teduh",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111318",
@@ -28,7 +28,7 @@
   ],
   "file_handlers": [
     {
-      "action": "./index.html",
+      "action": "./",
       "accept": {
         "application/pdf": [".pdf"]
       }
