@@ -953,8 +953,10 @@ async function refreshLibrary() {
 
 function animateViewEnter(el) {
   if (!el) return;
-  el.classList.remove("view-enter");
-  void el.offsetWidth;
+  if (el.classList.contains("view-enter")) {
+    el.classList.remove("view-enter");
+    void el.offsetWidth;
+  }
   el.classList.add("view-enter");
   el.addEventListener("animationend", () => el.classList.remove("view-enter"), { once: true });
 }
@@ -1097,7 +1099,7 @@ function openBookMenuModal(bookId) {
         const val = inp.value.trim();
         if (val) {
           const full = await dbGetBook(rec.id);
-          if (full) { full.title = val; if (full.bookData) full.bookData.title = val; await dbPutBook(full); await refreshLibrary(); }
+          if (full) { full.title = val; if (full.bookData) full.bookData.title = val; await dbPutBook(full); if (renderedLiquidBookId === rec.id) renderedLiquidBookId = null; await refreshLibrary(); }
         }
         closeModal();
       };
@@ -1154,6 +1156,7 @@ function openBookMenuModal(bookId) {
         closeModal();
         const nodes = document.querySelectorAll(`[data-book-id="${CSS.escape(rec.id)}"]`);
         nodes.forEach(n => n.classList.add("is-removing"));
+        if (renderedLiquidBookId === rec.id) renderedLiquidBookId = null;
         await Promise.all([dbDeleteBook(rec.id), new Promise(r => setTimeout(r, 200))]);
         await refreshLibrary();
       };
@@ -1298,6 +1301,7 @@ async function enrichBookMetadataOnline(bookId, opts = {}) {
       if (cb?.type === "cover") { cb.title = rec.title; cb.author = rec.author; cb.img = rec.cover; }
     }
     await dbPutBook(latest);
+    if (renderedLiquidBookId === latest.id && activeRecord?.id !== latest.id) renderedLiquidBookId = null;
 
     if (activeRecord?.id === latest.id) {
       activeRecord.title = latest.title; activeRecord.author = latest.author; activeRecord.cover = latest.cover;
@@ -1336,7 +1340,7 @@ async function importPdfFiles(fileList) {
       await dbPutBookWithBlob({
         id, title: parsed.title, author: parsed.author, totalPages: parsed.totalPages,
         totalWords: parsed.totalWords, cover: parsed.cover, isScanned: parsed.isScanned,
-        hasBlob: true, addedAt: Date.now(), lastReadAt: Date.now(), scrollRatio: 0, currentPage: 1,
+        hasBlob: true, addedAt: Date.now(), lastReadAt: 0, scrollRatio: 0, currentPage: 1,
         viewMode: parsed.isScanned ? "original" : "liquid", bookmarks: [], highlights: [], bookData: parsed
       }, buffer);
       lastOpenedId = id;
@@ -1468,11 +1472,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ================= READER VIEW & DUAL MODE ================= */
-let closingReader = false;
+let closingReader = false, renderedLiquidBookId = null;
 
 async function openBookFromLibrary(bookId, opts = {}) {
   const { silent = false, restoreY = null } = opts;
-  const rec = await dbGetBook(bookId);
+  // Use already-hydrated in-memory record immediately (zero IndexedDB read stall!)
+  const rec = libraryBooks.find(b => b.id === bookId) || await dbGetBook(bookId);
   if (!rec) return;
   const alreadyInReader = document.body.dataset.view === "reader";
   stopAutoScroll();
@@ -1484,7 +1489,8 @@ async function openBookFromLibrary(bookId, opts = {}) {
   activeRecord = rec;
   if (!Array.isArray(activeRecord.readPages)) activeRecord.readPages = [];
   activeRecord.lastReadAt = Date.now();
-  await dbPutBook(activeRecord);
+  // Persist lastReadAt in background so IndexedDB fsync never stalls opening
+  dbPutBook(activeRecord).catch(() => {});
   try { sessionStorage.setItem("teduh_active_book", bookId); } catch {}
 
   activeViewMode = (rec.viewMode === "original" && rec.hasBlob) ? "original" : "liquid";
@@ -1626,7 +1632,7 @@ async function cleanupOriginalPdf() {
 
 async function mountActiveReadingMode(forcePage = null, restoreY = null) {
   const token = ++mountToken;
-  await cleanupOriginalPdf();
+  if (activePdfDoc || origObserver || $("original-wrap").childElementCount) await cleanupOriginalPdf();
   if (token !== mountToken || !activeRecord) return;
   closeSearch();
   const isOrig = activeViewMode === "original" && activeRecord.hasBlob;
@@ -1637,14 +1643,6 @@ async function mountActiveReadingMode(forcePage = null, restoreY = null) {
   syncSettingsModeAvailability();
   if (isOrig) await renderOriginalDarkStream(forcePage, token, restoreY);
   else renderLiquidContent(forcePage, restoreY);
-}
-
-function renderBookEndCard() {
-  const wrap = document.createElement("footer");
-  wrap.className = "book-end-card";
-  wrap.id = "book-end-card";
-  wrap.innerHTML = `<div class="book-end-title"></div><div class="book-end-meta"></div><div class="book-end-actions"><button class="m3-tonal-btn" id="btn-end-complete"></button><button class="m3-text-btn" id="btn-end-lib"></button></div>`;
-  return wrap;
 }
 
 function refreshBookEndCard() {
@@ -1664,83 +1662,88 @@ function refreshBookEndCard() {
   if (libBtn) libBtn.textContent = t("yourLibrary");
 }
 
+function indexChapterWordsAsync(blocks, bookId) {
+  const run = () => {
+    if (!activeRecord || activeRecord.id !== bookId) return;
+    chapterBlockIdx = [];
+    blockCumWords = new Array(blocks.length);
+    let cumW = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b.type === "chapter") chapterBlockIdx.push(i);
+      const raw = b.html ? b.html.replace(/<[^>]+>/g, " ") : (b.paragraphs ? b.paragraphs.join(" ") : "");
+      if (raw) {
+        const m = raw.match(/\S+/g);
+        if (m) cumW += m.length;
+      }
+      blockCumWords[i] = cumW;
+    }
+    if (document.body.dataset.view === "reader" && prefs.statMode === "chapter") updateReadingTelemetry(false);
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 600 });
+  else setTimeout(run, 30);
+}
+
 function renderLiquidContent(forcePage = null, restoreY = null) {
   const book = activeRecord.bookData;
-  const frag = document.createDocumentFragment();
-  const seen = new Set();
-  chapterBlockIdx = [];
-  blockCumWords = [];
-  let cumW = 0;
+  const blocks = book.blocks || [];
+  const wrap = $("reader-wrap");
 
-  (book.blocks || []).forEach((b, idx) => {
-    let el = null;
-    if (b.type === "chapter") chapterBlockIdx.push(idx);
-    const plainW = b.html ? b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length
-      : (b.paragraphs ? b.paragraphs.join(" ").trim().split(/\s+/).filter(Boolean).length : 0);
-    cumW += plainW;
-    blockCumWords[idx] = cumW;
-    if (b.type === "cover") {
-      el = document.createElement("section");
-      el.className = "book-cover";
-      if (b.id) el.id = b.id;
-      const authorHtml = b.author
-        ? `<div class="cover-author">${esc(b.author)}</div>`
-        : `<div class="cover-author" data-dyn-pages="${activeRecord.totalPages}">${esc(t("pagesShort", activeRecord.totalPages))}</div>`;
-      el.innerHTML = (b.img ? `<img src="${escAttr(b.img)}" alt="${escAttr(b.title)}" data-zoom="cover" />` : "") +
-        `<h1 class="cover-title">${esc(b.title)}</h1>${authorHtml}`;
-    } else if (b.type === "halftitle") {
-      el = document.createElement("section");
-      el.className = "halftitle-card";
-      if (b.id) el.id = b.id;
-      const ls = b.lines || [];
-      el.innerHTML = (ls[0] ? `<div class="ht-main">${esc(ls[0])}</div>` : "") +
-        (ls[1] ? `<div class="ht-sub">${esc(ls[1])}</div>` : "") +
-        (ls[2] ? `<div class="ht-sub" style="font-size:0.95em;opacity:0.85;">${esc(ls[2])}</div>` : "") +
-        ls.slice(3).map(x => `<div class="ht-meta">${esc(x)}</div>`).join("");
-    } else if (b.type === "chapter") {
-      el = document.createElement("div"); el.className = "chapter-heading"; if (b.id) el.id = b.id;
-      el.innerHTML = `<h2>${esc(b.label || b.html)}</h2>`;
-    } else if (b.type === "scene_break") {
-      el = document.createElement("div"); el.className = "scene-break"; el.setAttribute("aria-hidden", "true"); el.textContent = "· · ·";
-    } else if (b.type === "diagram") {
-      el = document.createElement("figure"); el.className = "diagram-figure";
-      el.innerHTML = `<img src="${escAttr(b.img)}" alt="${escAttr(b.caption || "")}" data-zoom="diagram" />` +
-        (b.caption ? `<figcaption>${esc(b.caption)} · <span data-dyn-zoom="1">${esc(t("tapToZoom"))}</span></figcaption>` : "");
-    } else if (b.type === "letter") {
-      el = document.createElement("blockquote"); el.className = "letter-card";
-      el.innerHTML = (b.paragraphs || []).map(lp => `<p>${esc(lp)}</p>`).join("");
-    } else if (b.type === "colophon") {
-      el = document.createElement("section"); el.className = "colophon-card"; if (b.id) el.id = b.id;
-      el.innerHTML = (b.items || []).map((it, i) => i === 0 ? `<div class="col-title">${esc(it.text)}</div>` : i === 1 ? `<div class="col-series">${esc(it.text)}</div>` : `<div class="col-item" style="${it.italic ? "font-style:italic;color:var(--reader-ink);margin-top:-0.55rem;" : "font-weight:500;"}">${esc(it.text)}</div>`).join("");
-    } else if (b.type === "page_marker") {
-      el = document.createElement("span"); el.className = "page-anchor";
-    } else {
-      el = document.createElement(b.type === "epigraph" ? "div" : "p");
-      el.className = b.type === "synopsis" ? "synopsis-p" : b.type === "manuscript" ? "manuscript-line" : b.type === "epigraph" ? "closing-epigraph" : (b.cls || "");
-      el.innerHTML = b.html;
+  // Reuse already-built DOM when re-opening the exact same book (instant 0ms DOM rebuild!)
+  const sameDom = renderedLiquidBookId === activeRecord.id && wrap.childElementCount > 0;
+  if (!sameDom) {
+    const seen = new Set();
+    const parts = new Array(blocks.length + 1);
+    for (let idx = 0; idx < blocks.length; idx++) {
+      const b = blocks[idx];
+      const idAttr = b.id ? ` id="${escAttr(b.id)}"` : "";
+      const pgAttr = !seen.has(b.page) ? (seen.add(b.page), ` data-page="${b.page}"`) : "";
+      const meta = `${idAttr} data-block-idx="${idx}"${pgAttr}`;
+
+      if (b.type === "cover") {
+        const authorHtml = b.author
+          ? `<div class="cover-author">${esc(b.author)}</div>`
+          : `<div class="cover-author" data-dyn-pages="${activeRecord.totalPages}">${esc(t("pagesShort", activeRecord.totalPages))}</div>`;
+        parts[idx] = `<section class="book-cover"${meta}>${b.img ? `<img src="${escAttr(b.img)}" alt="${escAttr(b.title)}" data-zoom="cover" decoding="sync" />` : ""}<h1 class="cover-title">${esc(b.title)}</h1>${authorHtml}</section>`;
+      } else if (b.type === "halftitle") {
+        const ls = b.lines || [];
+        parts[idx] = `<section class="halftitle-card"${meta}>${ls[0] ? `<div class="ht-main">${esc(ls[0])}</div>` : ""}${ls[1] ? `<div class="ht-sub">${esc(ls[1])}</div>` : ""}${ls[2] ? `<div class="ht-sub" style="font-size:0.95em;opacity:0.85;">${esc(ls[2])}</div>` : ""}${ls.slice(3).map(x => `<div class="ht-meta">${esc(x)}</div>`).join("")}</section>`;
+      } else if (b.type === "chapter") {
+        parts[idx] = `<div class="chapter-heading"${meta}><h2>${esc(b.label || b.html)}</h2></div>`;
+      } else if (b.type === "scene_break") {
+        parts[idx] = `<div class="scene-break"${meta} aria-hidden="true">· · ·</div>`;
+      } else if (b.type === "diagram") {
+        parts[idx] = `<figure class="diagram-figure"${meta}><img src="${escAttr(b.img)}" alt="${escAttr(b.caption || "")}" data-zoom="diagram" />${b.caption ? `<figcaption>${esc(b.caption)} · <span data-dyn-zoom="1">${esc(t("tapToZoom"))}</span></figcaption>` : ""}</figure>`;
+      } else if (b.type === "letter") {
+        parts[idx] = `<blockquote class="letter-card"${meta}>${(b.paragraphs || []).map(lp => `<p>${esc(lp)}</p>`).join("")}</blockquote>`;
+      } else if (b.type === "colophon") {
+        parts[idx] = `<section class="colophon-card"${meta}>${(b.items || []).map((it, i) => i === 0 ? `<div class="col-title">${esc(it.text)}</div>` : i === 1 ? `<div class="col-series">${esc(it.text)}</div>` : `<div class="col-item" style="${it.italic ? "font-style:italic;color:var(--reader-ink);margin-top:-0.55rem;" : "font-weight:500;"}">${esc(it.text)}</div>`).join("")}</section>`;
+      } else if (b.type === "page_marker") {
+        parts[idx] = `<span class="page-anchor"${meta}></span>`;
+      } else {
+        const tag = b.type === "epigraph" ? "div" : "p";
+        const cls = b.type === "synopsis" ? "synopsis-p" : b.type === "manuscript" ? "manuscript-line" : b.type === "epigraph" ? "closing-epigraph" : (b.cls || "");
+        parts[idx] = `<${tag}${cls ? ` class="${cls}"` : ""}${meta}>${b.html}</${tag}>`;
+      }
     }
-
-    if (el) {
-      el.dataset.blockIdx = idx;
-      if (!seen.has(b.page)) { el.dataset.page = b.page; seen.add(b.page); }
-      frag.appendChild(el);
-    }
-  });
-
-  frag.appendChild(renderBookEndCard());
-  $("reader-wrap").innerHTML = "";
-  $("reader-wrap").appendChild(frag);
+    parts[blocks.length] = `<footer class="book-end-card" id="book-end-card"><div class="book-end-title"></div><div class="book-end-meta"></div><div class="book-end-actions"><button class="m3-tonal-btn" id="btn-end-complete"></button><button class="m3-text-btn" id="btn-end-lib"></button></div></footer>`;
+    wrap.innerHTML = parts.join("");
+    renderedLiquidBookId = activeRecord.id;
+    $("btn-end-complete")?.addEventListener("click", async e => {
+      e.stopPropagation();
+      if (!activeRecord) return;
+      activeRecord.completed = !activeRecord.completed;
+      await dbPutBook(activeRecord);
+      refreshBookEndCard();
+    });
+    $("btn-end-lib")?.addEventListener("click", e => { e.stopPropagation(); closeReaderToLibrary(false); });
+    restoreHighlights();
+    indexPageAnchors(wrap);
+    chapterBlockIdx = [];
+    blockCumWords = [];
+    indexChapterWordsAsync(blocks, activeRecord.id);
+  }
   refreshBookEndCard();
-  $("btn-end-complete")?.addEventListener("click", async e => {
-    e.stopPropagation();
-    if (!activeRecord) return;
-    activeRecord.completed = !activeRecord.completed;
-    await dbPutBook(activeRecord);
-    refreshBookEndCard();
-  });
-  $("btn-end-lib")?.addEventListener("click", e => { e.stopPropagation(); closeReaderToLibrary(false); });
-  restoreHighlights();
-  indexPageAnchors($("reader-wrap"));
 
   requestAnimationFrame(() => {
     if (restoreY !== null && Number.isFinite(restoreY)) window.scrollTo(0, restoreY);

@@ -267,22 +267,35 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     const p1Display = (allPages[0] || []).filter((l, idx, arr) => {
       if (idx === 0 && l.y < l.pageH * 0.13 && (topRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
       if (idx === arr.length - 1 && l.y > l.pageH * 0.87 && (botRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
-      return l.fs >= bodyFs * 1.45 && l.plain.length >= 2 && l.plain.length <= 70;
+      return l.fs >= bodyFs * 1.4 && l.plain.length >= 2 && l.plain.length <= 80;
     });
     const skipP1Set = new Set();
     if (!metaTitle && p1Display.length >= 1) {
-      title = p1Display[0].plain;
+      const titleLines = [p1Display[0]];
       skipP1Set.add(p1Display[0]);
-      if (!metaAuthor && p1Display.length >= 2 && p1Display[1].plain.toLowerCase() !== title.toLowerCase()) {
-        author = p1Display[1].plain;
-        skipP1Set.add(p1Display[1]);
+      for (let i = 1; i < p1Display.length; i++) {
+        const prev = titleLines[titleLines.length - 1], cur = p1Display[i];
+        if (Math.abs(cur.fs - titleLines[0].fs) <= 1.2 && (cur.y - prev.y) < cur.fs * 2.2 && (titleLines.map(x => x.plain).join(" ").length + cur.plain.length) <= 140) {
+          titleLines.push(cur);
+          skipP1Set.add(cur);
+        } else break;
+      }
+      title = titleLines.map(x => x.plain).join(" ");
+      const nextCand = p1Display.find(l => !skipP1Set.has(l));
+      const plausibleAuthor = s => /^[A-ZÁÉÍÓÚÑ]/.test(s) && s.length >= 3 && s.length <= 48 && s.split(/\s+/).length <= 6 && !/[\d:/@]/.test(s);
+      if (!metaAuthor && nextCand && nextCand.plain.toLowerCase() !== title.toLowerCase() && plausibleAuthor(nextCand.plain)) {
+        author = nextCand.plain;
+        skipP1Set.add(nextCand);
       }
     }
 
     const blocks = [{ type: "cover", id: "sec-cover", title, author, img: cover, page: 1 }];
     const autoToc = [{ id: "sec-cover", title, page: 1 }];
-    let openP = null;
+    const normStr = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const normTitle = normStr(title);
+    let openP = null, lastHeadingY = -1, lastHeadingFs = 0;
     const flushP = () => { if (openP) { blocks.push({ type: "p", html: openP.html, page: openP.page, cls: openP.cls }); openP = null; } };
+    const ORNAMENT_RE = /^[*·•~—–\-§◊◆\s]{3,}$/;
 
     for (let pi = 0; pi < allPages.length; pi++) {
       const pnum = pi + 1;
@@ -298,22 +311,41 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
 
       let anchored = false;
       for (const ln of lines) {
+        if (ORNAMENT_RE.test(ln.plain) && ln.plain.replace(/\s+/g, "").length >= 2) {
+          flushP();
+          if (blocks[blocks.length - 1]?.type === "p") blocks.push({ type: "scene_break", html: "", page: pnum });
+          continue;
+        }
+
         const centered = ln.x > ln.pageW * 0.22 && (ln.pageW - ln.endX) > ln.pageW * 0.18;
         if ((ln.fs >= bodyFs * 1.24 && ln.plain.length <= 95) ||
             (isHeadingLine(ln.plain) && ln.plain.length <= 65 && (centered || ln.bold || ln.fs >= bodyFs * 1.05))) {
           flushP();
-          const cid = `sec-h-${pnum}-${autoToc.length}`;
-          autoToc.push({ id: cid, title: ln.plain, page: pnum });
-          blocks.push({ type: "chapter", id: cid, label: ln.plain, html: ln.plain, page: pnum });
+          const prevBlk = blocks[blocks.length - 1];
+          // Merge consecutive multi-line headings on the same page into one unified chapter heading
+          if (prevBlk?.type === "chapter" && prevBlk.page === pnum && lastHeadingY >= 0 && (ln.y - lastHeadingY) < Math.max(ln.fs, lastHeadingFs) * 3.2 && (prevBlk.label.length + ln.plain.length) <= 130) {
+            prevBlk.label = `${prevBlk.label} ${ln.plain}`;
+            prevBlk.html = prevBlk.label;
+            if (autoToc.length && autoToc[autoToc.length - 1].id === prevBlk.id) autoToc[autoToc.length - 1].title = prevBlk.label;
+            lastHeadingY = ln.y;
+            lastHeadingFs = ln.fs;
+          } else {
+            const cid = `sec-h-${pnum}-${autoToc.length}`;
+            autoToc.push({ id: cid, title: ln.plain, page: pnum });
+            blocks.push({ type: "chapter", id: cid, label: ln.plain, html: ln.plain, page: pnum });
+            lastHeadingY = ln.y;
+            lastHeadingFs = ln.fs;
+          }
           anchored = true;
           continue;
         }
+        lastHeadingY = -1;
 
         let newPara = !openP, sceneBreak = false;
         if (openP) {
           const sameCol = openP.lastPage === pnum && openP.lastCol === ln.colIdx;
           const dy = sameCol ? (ln.y - openP.lastY) : 0;
-          if (sameCol && dy > bodyFs * 2.15) { newPara = true; sceneBreak = true; }
+          if (sameCol && dy > bodyFs * 3.6) { newPara = true; sceneBreak = true; }
           else if ((sameCol && dy > bodyFs * 1.62) || /^[—–«]/.test(ln.plain) || /^-[A-ZÁÉÍÓÚÑ¡¿"']/.test(ln.plain) || (sameCol && ln.x > openP.baseX + bodyFs * 0.9)) {
             newPara = true;
           } else if (/[.?!…»:\"]$/.test(openP.lastPlain) && ((openP.lastEndX / openP.lastColRight) < rightRatio - 0.08 || (openP.lastPage !== pnum && openP.lastY < openP.lastPageH * 0.78))) {
@@ -323,7 +355,7 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
 
         if (newPara) {
           flushP();
-          if (sceneBreak) blocks.push({ type: "scene_break", html: "", page: pnum });
+          if (sceneBreak && blocks[blocks.length - 1]?.type === "p") blocks.push({ type: "scene_break", html: "", page: pnum });
           anchored = true;
           openP = {
             html: ln.rich, page: pnum, cls: /^[—–]/.test(ln.plain) ? "dialogue" : "",
@@ -345,6 +377,17 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
       }
     }
     flushP();
+
+    // Remove redundant cover-title headings duplicated on pages 1-3 right after our Cover section
+    const dupTitles = new Set([normTitle, normStr(`${author} ${title}`), normStr(`${title} ${author}`)].filter(s => s.length >= 4));
+    for (let i = blocks.length - 1; i >= 1; i--) {
+      const b = blocks[i];
+      if (b.page <= 3 && b.type === "chapter" && dupTitles.has(normStr(b.label))) {
+        blocks.splice(i, 1);
+        const ti = autoToc.findIndex(x => x.id === b.id);
+        if (ti > 0) autoToc.splice(ti, 1);
+      }
+    }
 
     // Scan first 4 & last 3 pages for ISBN-13 and any distinct halftitle (helps match translated editions)
     let isbn = "", altTitle = "";
