@@ -35,7 +35,7 @@ const I18N = {
     optPagePill: "Mostrar conteo breve al pasar de página", optProgressBar: "Barra de progreso inferior sutil", optWakeLock: "Mantener pantalla encendida",
     selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar",
     noChapters: "No se detectaron capítulos en este PDF.", noBookmarks: "Sin marcadores guardados.",
-    delete: "Eliminar", rename: "Renombrar", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
+    delete: "Eliminar", rename: "Renombrar", fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
     viewOriginal: "Ver original", adaptDark: "Adaptar a oscuro", modeLiquid: "Líquido", modeOriginal: "Original",
     bookmarkSaved: p => `Marcador guardado (Pág. ${p})`, quoteCopied: "Cita copiada", notesCopied: "Marcadores copiados",
     noNotesToExport: "No hay marcadores ni resaltados", sameParaOnly: "Selecciona texto dentro de un solo párrafo",
@@ -75,7 +75,7 @@ const I18N = {
     optPagePill: "Tampilkan nomor halaman singkat saat menggulir", optProgressBar: "Garis progres tipis di bawah", optWakeLock: "Biarkan layar tetap menyala",
     selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin",
     noChapters: "Daftar bab tidak ditemukan di PDF ini.", noBookmarks: "Belum ada penanda.",
-    delete: "Hapus", rename: "Ubah nama", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
+    delete: "Hapus", rename: "Ubah nama", fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
     viewOriginal: "Lihat asli", adaptDark: "Sesuaikan gelap", modeLiquid: "Teks", modeOriginal: "Asli",
     bookmarkSaved: p => `Penanda disimpan (Hal. ${p})`, quoteCopied: "Kutipan disalin", notesCopied: "Penanda disalin",
     noNotesToExport: "Belum ada penanda atau sorotan", sameParaOnly: "Pilih teks dalam satu paragraf",
@@ -115,7 +115,7 @@ const I18N = {
     optPagePill: "Show brief page count when scrolling", optProgressBar: "Subtle bottom progress line", optWakeLock: "Keep screen awake",
     selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy",
     noChapters: "No chapters detected in this PDF.", noBookmarks: "No saved bookmarks.",
-    delete: "Delete", rename: "Rename", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
+    delete: "Delete", rename: "Rename", fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
     viewOriginal: "Show original", adaptDark: "Adapt to dark", modeLiquid: "Liquid", modeOriginal: "Original",
     bookmarkSaved: p => `Bookmark saved (Pg. ${p})`, quoteCopied: "Quote copied", notesCopied: "Bookmarks copied",
     noNotesToExport: "No bookmarks or highlights yet", sameParaOnly: "Select text within one paragraph",
@@ -651,19 +651,41 @@ function renderLibrary() {
         ${b.isScanned ? `<span class="book-mode-badge">${esc(t("scannedBadge"))}</span>` : ""}
         ${pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : ""}
       </div>
-      <button class="book-menu-btn" data-menu-id="${escAttr(b.id)}" aria-label="${escAttr(t("ariaOptions"))}">⋮</button>
-      <div class="book-card-title">${esc(b.title)}</div>
-      <div class="book-card-meta"><span>${esc(b.author || "")}</span><span>${esc(t("pagesShort", b.totalPages))}</span></div>
+      <div class="book-card-head">
+        <div class="book-card-info">
+          <div class="book-card-title">${esc(b.title)}</div>
+          ${b.author ? `<div class="book-card-author">${esc(b.author)}</div>` : ""}
+        </div>
+        <button class="book-menu-btn" data-menu-id="${escAttr(b.id)}" aria-label="${escAttr(t("ariaOptions"))}">⋮</button>
+      </div>
     </article>`;
   }).join("");
 }
 
-// Delegated clicks for Library cards, resume card & menu buttons
+// Delegated clicks + long-press / right-click for Library cards
 $("resume-container").addEventListener("click", e => {
   const card = e.target.closest("[data-book-id]");
   if (card) openBookFromLibrary(card.dataset.bookId);
 });
+let cardLongPressTimer = null, cardLongPressed = false, lpX = 0, lpY = 0;
+$("books-grid").addEventListener("pointerdown", e => {
+  cardLongPressed = false;
+  const card = e.target.closest(".book-card");
+  if (!card || e.target.closest(".book-menu-btn")) return;
+  lpX = e.clientX; lpY = e.clientY;
+  clearTimeout(cardLongPressTimer);
+  cardLongPressTimer = setTimeout(() => { cardLongPressed = true; openBookMenuModal(card.dataset.bookId); }, 480);
+});
+$("books-grid").addEventListener("pointermove", e => {
+  if (cardLongPressTimer && (Math.abs(e.clientX - lpX) > 8 || Math.abs(e.clientY - lpY) > 8)) clearTimeout(cardLongPressTimer);
+});
+["pointerup", "pointercancel"].forEach(ev => $("books-grid").addEventListener(ev, () => clearTimeout(cardLongPressTimer)));
+$("books-grid").addEventListener("contextmenu", e => {
+  const card = e.target.closest(".book-card");
+  if (card) { e.preventDefault(); openBookMenuModal(card.dataset.bookId); }
+});
 $("books-grid").addEventListener("click", e => {
+  if (cardLongPressed) { cardLongPressed = false; return; }
   const menu = e.target.closest(".book-menu-btn");
   if (menu) { e.stopPropagation(); openBookMenuModal(menu.dataset.menuId); return; }
   const card = e.target.closest(".book-card");
@@ -681,10 +703,13 @@ function showDialog(html, onReady) {
 function openBookMenuModal(bookId) {
   const rec = libraryBooks.find(b => b.id === bookId);
   if (!rec) return;
+  const metaLine = [rec.author, t("pagesShort", rec.totalPages)].filter(Boolean).join(" · ");
   showDialog(`
     <h4>${esc(rec.title)}</h4>
+    <p class="modal-sub">${esc(metaLine)}</p>
     <div class="dialog-list">
       <button id="bm-act-rename">${esc(t("rename"))}</button>
+      <button id="bm-act-meta">${esc(t("fetchMeta"))}</button>
       <button id="bm-act-export">${esc(t("exportNotes"))}</button>
       <button class="danger" id="bm-act-delete">${esc(t("delete"))}</button>
     </div>
@@ -714,6 +739,29 @@ function openBookMenuModal(bookId) {
       inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
     });
 
+    $("bm-act-meta").onclick = () => showDialog(`
+      <h4>${esc(t("fetchMeta"))}</h4>
+      <input type="text" id="meta-query-input" value="${escAttr([rec.title, rec.author].filter(Boolean).join(" "))}" placeholder="${escAttr(t("fetchMetaPlaceholder"))}" />
+      <div class="dialog-actions">
+        <button class="m3-text-btn" id="meta-cancel">${esc(t("cancel"))}</button>
+        <button class="m3-filled-btn" id="meta-search">${esc(t("ariaSearch"))}</button>
+      </div>
+    `, () => {
+      const inp = $("meta-query-input");
+      inp.focus(); inp.select();
+      const submit = async () => {
+        const q = inp.value.trim();
+        closeModal();
+        if (!q) return;
+        showToast(t("metaSearching"));
+        const ok = await enrichBookMetadataOnline(rec.id, { force: true, customQuery: q });
+        showToast(t(ok ? "metaUpdated" : "metaNotFound"));
+      };
+      $("meta-cancel").onclick = closeModal;
+      $("meta-search").onclick = submit;
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+    });
+
     $("bm-act-export").onclick = async () => {
       const full = await dbGetBook(rec.id);
       const lines = [
@@ -740,7 +788,7 @@ function openBookMenuModal(bookId) {
   });
 }
 
-/* ================= NON-BLOCKING ONLINE BOOK METADATA ENRICHMENT (OPEN LIBRARY + PDF FALLBACK) ================= */
+/* ================= MULTI-SOURCE ONLINE BOOK METADATA & HI-RES COVER (ITUNES + OPEN LIBRARY + PDF FALLBACK) ================= */
 const normWords = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length > 1);
 
 async function blobToDataUrl(blob) {
@@ -752,53 +800,91 @@ async function blobToDataUrl(blob) {
   });
 }
 
-async function enrichBookMetadataOnline(bookId, hasEmbeddedCover) {
-  if (!navigator.onLine) return;
-  const rec = await dbGetBook(bookId);
-  if (!rec || !rec.title || rec.title.length < 3) return;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4500);
-  try {
-    const q = [rec.title, rec.author].filter(Boolean).join(" ").trim();
-    const resp = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3&fields=title,author_name,cover_i`, { signal: ctrl.signal });
-    if (!resp.ok) return;
-    const docs = (await resp.json())?.docs || [];
-    const targetWords = normWords(rec.title);
-    if (!targetWords.length) return;
+function scoreCandidate(candTitle, candAuthor, targetTitle, targetAuthor, relax) {
+  const tw = normWords(targetTitle), cw = normWords(candTitle);
+  if (!tw.length || !cw.length) return 0;
+  const titleHits = tw.filter(w => cw.includes(w)).length;
+  const titleRecall = titleHits / tw.length;
+  const titlePrec = titleHits / cw.length;
+  const aw = normWords(targetAuthor), caw = normWords(candAuthor);
+  const authorMatch = aw.length && caw.length ? aw.filter(w => caw.includes(w)).length / aw.length : 0;
+  if (relax) return (titleHits > 0 ? titleRecall + 0.5 * titlePrec : 0) + authorMatch;
+  if (titleRecall >= 0.7 && titlePrec >= 0.45) return titleRecall + titlePrec + authorMatch;
+  return 0;
+}
 
-    const match = docs.find(d => {
-      const cand = normWords(d.title);
-      if (!cand.length) return false;
-      const hits = targetWords.filter(w => cand.includes(w)).length;
-      return hits / targetWords.length >= 0.7 && hits / cand.length >= 0.45;
-    });
-    if (!match) return;
+async function queryOnlineBookSources(q, targetTitle, targetAuthor, isbn, relax, signal) {
+  const candidates = [];
+  const tasks = [];
+
+  // 1. Open Library (ISBN exact match when available, else free-text search)
+  const olUrl = isbn
+    ? `https://openlibrary.org/search.json?q=${encodeURIComponent(isbn)}&limit=2&fields=title,author_name,cover_i`
+    : `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=4&fields=title,author_name,cover_i`;
+  tasks.push(fetch(olUrl, { signal }).then(r => r.ok ? r.json() : null).then(j => {
+    for (const d of j?.docs || []) {
+      const score = isbn ? 3 : scoreCandidate(d.title, d.author_name?.[0], targetTitle, targetAuthor, relax);
+      if (score > 0) candidates.push({
+        score: score + (d.cover_i ? 0.4 : 0),
+        title: d.title || "", author: d.author_name?.[0] || "",
+        coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false` : ""
+      });
+    }
+  }).catch(() => {}));
+
+  // 2. Apple iTunes Books API (hi-res 600x600 retail covers, strong ES/EN/global catalog)
+  tasks.push(fetch(`https://itunes.apple.com/search?media=ebook&limit=4&term=${encodeURIComponent(q)}`, { signal }).then(r => r.ok ? r.json() : null).then(j => {
+    for (const item of j?.results || []) {
+      const score = scoreCandidate(item.trackName, item.artistName, targetTitle, targetAuthor, relax);
+      if (score > 0) candidates.push({
+        score: score + (item.artworkUrl100 ? 0.65 : 0),
+        title: item.trackName || "", author: item.artistName || "",
+        coverUrl: item.artworkUrl100 ? item.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : ""
+      });
+    }
+  }).catch(() => {}));
+
+  await Promise.all(tasks);
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] || null;
+}
+
+async function enrichBookMetadataOnline(bookId, opts = {}) {
+  const { hasEmbeddedCover = false, coverWidth = 0, force = false, customQuery = "" } = opts;
+  if (!navigator.onLine) return false;
+  const rec = await dbGetBook(bookId);
+  if (!rec || (!rec.title && !customQuery)) return false;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5500);
+  try {
+    const q = (customQuery || [rec.title, rec.author].filter(Boolean).join(" ")).trim();
+    const isbn = customQuery ? "" : (rec.bookData?.isbn || "");
+    const best = await queryOnlineBookSources(q, customQuery || rec.title, rec.author, isbn, force, ctrl.signal);
+    if (!best) return false;
 
     let changed = false;
-    if (match.title && match.title.length > 1 && rec.title.length > match.title.length + 12) {
-      rec.title = match.title;
-      if (rec.bookData) { rec.bookData.title = match.title; const cb = rec.bookData.blocks?.[0]; if (cb?.type === "cover") cb.title = match.title; }
+    if (best.title && (force || rec.title.length > best.title.length + 12)) {
+      if (!force) rec.title = best.title;
+      changed = changed || !force;
+    }
+    if (best.author && (force || !rec.author || normWords(rec.author).sort().join(" ") === normWords(best.author).sort().join(" "))) {
+      rec.author = best.author;
       changed = true;
     }
-    if (match.author_name?.[0] && (!rec.author || normWords(rec.author).sort().join(" ") === normWords(match.author_name[0]).sort().join(" "))) {
-      rec.author = match.author_name[0];
-      if (rec.bookData) { rec.bookData.author = rec.author; const cb = rec.bookData.blocks?.[0]; if (cb?.type === "cover") cb.author = rec.author; }
-      changed = true;
-    }
-    if (match.cover_i && !hasEmbeddedCover) {
-      const cResp = await fetch(`https://covers.openlibrary.org/b/id/${match.cover_i}-M.jpg?default=false`, { signal: ctrl.signal });
+    // Upgrade cover whenever forced, missing embedded cover, or PDF cover is low-res (<320px wide)
+    if (best.coverUrl && (force || !hasEmbeddedCover || coverWidth < 320)) {
+      const cResp = await fetch(best.coverUrl, { signal: ctrl.signal });
       if (cResp.ok) {
         const dataUrl = await blobToDataUrl(await cResp.blob());
-        if (dataUrl.startsWith("data:image/")) {
+        if (dataUrl.startsWith("data:image/") && dataUrl.length > 1200) {
           rec.cover = dataUrl;
-          const cb = rec.bookData?.blocks?.[0];
-          if (cb?.type === "cover") cb.img = dataUrl;
           changed = true;
         }
       }
     }
-    if (!changed) return;
-    // Re-read before writing so scroll progress made during fetch is never overwritten
+    if (!changed) return false;
+
     const latest = (await dbGetBook(rec.id)) || rec;
     latest.title = rec.title; latest.author = rec.author; latest.cover = rec.cover;
     if (latest.bookData) {
@@ -807,6 +893,7 @@ async function enrichBookMetadataOnline(bookId, hasEmbeddedCover) {
       if (cb?.type === "cover") { cb.title = rec.title; cb.author = rec.author; cb.img = rec.cover; }
     }
     await dbPutBook(latest);
+
     if (activeRecord?.id === latest.id) {
       activeRecord.title = latest.title; activeRecord.author = latest.author; activeRecord.cover = latest.cover;
       $("hud-book-title").textContent = latest.title;
@@ -820,7 +907,8 @@ async function enrichBookMetadataOnline(bookId, hasEmbeddedCover) {
       }
     }
     if (document.body.dataset.view === "library") await refreshLibrary();
-  } catch {} finally { clearTimeout(timer); }
+    return true;
+  } catch { return false; } finally { clearTimeout(timer); }
 }
 
 /* ================= IMPORT PDFS (ATOMIC STORAGE + M3 PROGRESS BAR) ================= */
@@ -847,7 +935,7 @@ async function importPdfFiles(fileList) {
         viewMode: parsed.isScanned ? "original" : "liquid", bookmarks: [], highlights: [], bookData: parsed
       }, buffer);
       lastOpenedId = id;
-      enrichBookMetadataOnline(id, parsed.hasEmbeddedCover);
+      enrichBookMetadataOnline(id, { hasEmbeddedCover: parsed.hasEmbeddedCover, coverWidth: parsed.coverWidth });
     } catch (err) {
       console.error(err);
       showToast(t("importError"));

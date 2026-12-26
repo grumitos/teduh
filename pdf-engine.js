@@ -167,8 +167,8 @@ async function extractEmbeddedCover(page, pdfjs) {
     } else {
       return "";
     }
-    return canvas.toDataURL("image/jpeg", 0.84);
-  } catch { return ""; }
+    return { dataUrl: canvas.toDataURL("image/jpeg", 0.84), width: best.width };
+  } catch { return null; }
 }
 
 async function renderCoverThumb(pdf, pdfjs) {
@@ -176,7 +176,7 @@ async function renderCoverThumb(pdf, pdfjs) {
   try {
     page = await pdf.getPage(1);
     const embedded = await extractEmbeddedCover(page, pdfjs);
-    if (embedded) return { cover: embedded, hasEmbeddedCover: true };
+    if (embedded?.dataUrl) return { cover: embedded.dataUrl, hasEmbeddedCover: true, coverWidth: embedded.width };
     const vp1 = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: Math.min(1.6, 260 / vp1.width) });
     const canvas = document.createElement("canvas");
@@ -186,8 +186,8 @@ async function renderCoverThumb(pdf, pdfjs) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    return { cover: canvas.toDataURL("image/jpeg", 0.78), hasEmbeddedCover: false };
-  } catch { return { cover: "", hasEmbeddedCover: false }; } finally { try { page?.cleanup(); } catch {} }
+    return { cover: canvas.toDataURL("image/jpeg", 0.78), hasEmbeddedCover: false, coverWidth: 0 };
+  } catch { return { cover: "", hasEmbeddedCover: false, coverWidth: 0 }; } finally { try { page?.cleanup(); } catch {} }
 }
 
 const JUNK_TITLE_RE = /^(microsoft word|untitled|document|scribd|calibre|chrome|chromium|skia|print|page\s*\d+|slide\s*\d+|\d+|.+\.(pdf|docx?|epub))$/i;
@@ -209,7 +209,7 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     const total = pdf.numPages;
 
     if (onProgress) onProgress(0, total, "cover");
-    const { cover, hasEmbeddedCover } = await renderCoverThumb(pdf, pdfjs);
+    const { cover, hasEmbeddedCover, coverWidth } = await renderCoverThumb(pdf, pdfjs);
     const embeddedOutline = await resolveOutline(pdf);
 
     let metaTitle = "", metaAuthor = "";
@@ -346,8 +346,16 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     }
     flushP();
 
+    // Scan first 4 & last 3 pages for an ISBN-13 for exact edition metadata/cover lookup
+    let isbn = "";
+    const scanPages = [...allPages.slice(0, 4), ...allPages.slice(-3)];
+    for (const ls of scanPages) {
+      const m = ls.map(l => l.plain).join(" ").match(/\b(97[89][-\s]?(?:\d[-\s]?){9}\d)\b/);
+      if (m) { isbn = m[1].replace(/[^0-9]/g, ""); break; }
+    }
+
     const totalWords = blocks.reduce((acc, b) => acc + (b.html ? b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length : 0), 0);
-    return { title, author, totalPages: total, totalWords, cover, hasEmbeddedCover, isScanned, toc: embeddedOutline.length >= 2 ? embeddedOutline : autoToc, footnotes: {}, blocks };
+    return { title, author, isbn, totalPages: total, totalWords, cover, hasEmbeddedCover, coverWidth, isScanned, toc: embeddedOutline.length >= 2 ? embeddedOutline : autoToc, footnotes: {}, blocks };
   } finally {
     try { await pdf.destroy(); } catch {}
   }
