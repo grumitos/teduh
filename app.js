@@ -1468,6 +1468,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ================= READER VIEW & DUAL MODE ================= */
+let closingReader = false;
+
 async function openBookFromLibrary(bookId, opts = {}) {
   const { silent = false, restoreY = null } = opts;
   const rec = await dbGetBook(bookId);
@@ -1485,11 +1487,6 @@ async function openBookFromLibrary(bookId, opts = {}) {
   await dbPutBook(activeRecord);
   try { sessionStorage.setItem("teduh_active_book", bookId); } catch {}
 
-  document.body.setAttribute("data-view", "reader");
-  syncMetaThemeColor();
-  if (!alreadyInReader && !silent) history.pushState({ view: "reader", id: bookId }, "");
-  else history.replaceState({ view: "reader", id: bookId }, "");
-
   activeViewMode = (rec.viewMode === "original" && rec.hasBlob) ? "original" : "liquid";
   origZoom = 1;
   $("hud-book-title").textContent = rec.title;
@@ -1498,32 +1495,49 @@ async function openBookFromLibrary(bookId, opts = {}) {
   $("scrub-total").textContent = rec.totalPages;
   updateModeChip();
   await mountActiveReadingMode(null, restoreY);
+
+  document.body.setAttribute("data-view", "reader");
+  syncMetaThemeColor();
   syncSettingsModeAvailability();
+  if (!alreadyInReader && !silent) history.pushState({ view: "reader", id: bookId }, "");
+  else history.replaceState({ view: "reader", id: bookId }, "");
   if (!silent) animateViewEnter(activeViewMode === "original" ? $("original-wrap") : $("reader-wrap"));
   startReadingSessionClock();
   if (!silent) requestAnimationFrame(() => requestAnimationFrame(() => { if (document.body.dataset.view === "reader") peekHudOnOpen(); }));
 }
 
 async function closeReaderToLibrary(fromPopState = false) {
-  mountToken++;
-  stopAutoScroll();
-  stopReadingSessionClock();
-  setHudOpen(false);
-  closeAllOverlays();
-  closeModal();
-  if (isFullscreen()) await exitFullscreen();
-  await cleanupOriginalPdf();
-  try { sessionStorage.removeItem("teduh_active_book"); sessionStorage.removeItem("teduh_scroll_y"); } catch {}
-  document.body.setAttribute("data-view", "library");
-  syncMetaThemeColor();
-  syncSettingsModeAvailability();
-  document.title = "Teduh";
-  window.scrollTo(0, 0);
-  activeRecord = null;
-  if (!fromPopState && history.state?.view === "reader") history.back();
-  await refreshLibrary();
-  animateViewEnter($("resume-container"));
-  animateViewEnter($("books-grid"));
+  if (closingReader || document.body.dataset.view !== "reader") return;
+  closingReader = true;
+  try {
+    mountToken++;
+    clearTimeout(savePosTimer);
+    if (activeRecord) {
+      Object.assign(activeRecord, { scrollRatio: currentScrollRatio(), currentPage, lastReadAt: Date.now() });
+      await dbPutBook(activeRecord).catch(() => {});
+    }
+    stopAutoScroll();
+    stopReadingSessionClock();
+    setHudOpen(false);
+    closeAllOverlays();
+    closeModal();
+    if (isFullscreen()) await exitFullscreen();
+    await cleanupOriginalPdf();
+    try { sessionStorage.removeItem("teduh_active_book"); sessionStorage.removeItem("teduh_scroll_y"); } catch {}
+    activeRecord = null;
+    // Hydrate Library DOM completely BEFORE switching view so cards never paint stale -> flash -> re-animate
+    await refreshLibrary();
+    document.body.setAttribute("data-view", "library");
+    syncMetaThemeColor();
+    syncSettingsModeAvailability();
+    document.title = "Teduh";
+    window.scrollTo(0, 0);
+    animateViewEnter($("resume-container"));
+    animateViewEnter($("books-grid"));
+    if (!fromPopState && history.state?.view === "reader") history.back();
+  } finally {
+    closingReader = false;
+  }
 }
 
 $("btn-back-lib").addEventListener("click", () => closeReaderToLibrary(false));
