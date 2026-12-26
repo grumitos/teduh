@@ -35,7 +35,7 @@ const I18N = {
     optPagePill: "Mostrar conteo breve al pasar de página", optProgressBar: "Barra de progreso inferior sutil", optWakeLock: "Mantener pantalla encendida",
     selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar",
     noChapters: "No se detectaron capítulos en este PDF.", noBookmarks: "Sin marcadores guardados.",
-    delete: "Eliminar", rename: "Renombrar", fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
+    delete: "Eliminar", rename: "Renombrar", markRead: "Marcar como leído", markUnread: "Marcar como no leído", badgeRead: "Leído", readMins: m => `${m} min leídos`, fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
     viewOriginal: "Ver original", adaptDark: "Adaptar a oscuro", modeLiquid: "Líquido", modeOriginal: "Original",
     bookmarkSaved: p => `Marcador guardado (Pág. ${p})`, quoteCopied: "Cita copiada", notesCopied: "Marcadores copiados",
     noNotesToExport: "No hay marcadores ni resaltados", sameParaOnly: "Selecciona texto dentro de un solo párrafo",
@@ -75,7 +75,7 @@ const I18N = {
     optPagePill: "Tampilkan nomor halaman singkat saat menggulir", optProgressBar: "Garis progres tipis di bawah", optWakeLock: "Biarkan layar tetap menyala",
     selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin",
     noChapters: "Daftar bab tidak ditemukan di PDF ini.", noBookmarks: "Belum ada penanda.",
-    delete: "Hapus", rename: "Ubah nama", fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
+    delete: "Hapus", rename: "Ubah nama", markRead: "Tandai sudah dibaca", markUnread: "Tandai belum dibaca", badgeRead: "Selesai", readMins: m => `${m} mnt dibaca`, fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
     viewOriginal: "Lihat asli", adaptDark: "Sesuaikan gelap", modeLiquid: "Teks", modeOriginal: "Asli",
     bookmarkSaved: p => `Penanda disimpan (Hal. ${p})`, quoteCopied: "Kutipan disalin", notesCopied: "Penanda disalin",
     noNotesToExport: "Belum ada penanda atau sorotan", sameParaOnly: "Pilih teks dalam satu paragraf",
@@ -115,7 +115,7 @@ const I18N = {
     optPagePill: "Show brief page count when scrolling", optProgressBar: "Subtle bottom progress line", optWakeLock: "Keep screen awake",
     selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy",
     noChapters: "No chapters detected in this PDF.", noBookmarks: "No saved bookmarks.",
-    delete: "Delete", rename: "Rename", fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
+    delete: "Delete", rename: "Rename", markRead: "Mark as read", markUnread: "Mark as unread", badgeRead: "Read", readMins: m => `${m} min read`, fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
     viewOriginal: "Show original", adaptDark: "Adapt to dark", modeLiquid: "Liquid", modeOriginal: "Original",
     bookmarkSaved: p => `Bookmark saved (Pg. ${p})`, quoteCopied: "Quote copied", notesCopied: "Bookmarks copied",
     noNotesToExport: "No bookmarks or highlights yet", sameParaOnly: "Select text within one paragraph",
@@ -210,6 +210,7 @@ const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; retu
 
 let libraryBooks = [], activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
 let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
+let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
 let hudOpen = false, hudOpenedAtY = 0, pillTimer = null, toastTimer = null, undoScrollY = null;
 let wakeLockSentinel = null, restTimerId = null, searchHits = [], searchIndex = -1, deferredInstallPrompt = null;
 let autoScrollActive = false, autoScrollPaused = false, autoScrollTouchHold = false, autoScrollSpeed = 1.0, autoScrollRaf = null, lastFrameTs = 0, touchResumeTimer = null;
@@ -622,17 +623,25 @@ async function refreshLibrary() {
   renderLibrary();
 }
 
+function bookReadPct(b) {
+  if (b.completed) return 100;
+  if (Array.isArray(b.readPages)) return Math.min(99, Math.round((b.readPages.length / Math.max(1, b.totalPages)) * 100));
+  return Math.round((b.scrollRatio || 0) * 100);
+}
+
 function renderLibrary() {
   $("lib-count").textContent = libraryBooks.length ? t("booksCount", libraryBooks.length) : "";
-  const recent = libraryBooks.find(b => (b.lastReadAt || 0) > 0);
+  const recent = libraryBooks.find(b => (b.lastReadAt || 0) > 0 && !b.completed);
   $("resume-container").innerHTML = recent ? (() => {
-    const pct = Math.round((recent.scrollRatio || 0) * 100);
+    const pct = bookReadPct(recent);
+    const mins = Math.floor((recent.readSeconds || 0) / 60);
+    const subParts = [t("pageOf", recent.currentPage || 1, recent.totalPages), `${pct}%`, ...(mins >= 1 ? [t("readMins", mins)] : [])];
     return `<div class="resume-card" id="resume-card-btn" data-book-id="${escAttr(recent.id)}">
       ${recent.cover ? `<img class="resume-cover" src="${escAttr(recent.cover)}" alt="" />` : `<div class="resume-cover-placeholder">${esc((recent.title || "P")[0].toUpperCase())}</div>`}
       <div class="resume-meta">
         <div class="resume-tag">${esc(t("resumeTag"))}</div>
         <div class="resume-title">${esc(recent.title)}</div>
-        <div class="resume-sub">${esc(t("pageOf", recent.currentPage || 1, recent.totalPages))} · ${pct}%</div>
+        <div class="resume-sub">${esc(subParts.join(" · "))}</div>
         <div class="m3-linear-track"><div class="m3-linear-fill" style="width:${pct}%;"></div></div>
       </div>
     </div>`;
@@ -644,12 +653,12 @@ function renderLibrary() {
   }
 
   $("books-grid").innerHTML = libraryBooks.map(b => {
-    const pct = Math.round((b.scrollRatio || 0) * 100);
+    const pct = bookReadPct(b);
     return `<article class="book-card" data-book-id="${escAttr(b.id)}">
       <div class="book-thumb-wrap">
         ${b.cover ? `<img src="${escAttr(b.cover)}" alt="${escAttr(b.title)}" loading="lazy" />` : `<div class="book-thumb-fallback">${esc(b.title)}</div>`}
         ${b.isScanned ? `<span class="book-mode-badge">${esc(t("scannedBadge"))}</span>` : ""}
-        ${pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : ""}
+        ${b.completed ? `<span class="book-pct-badge">${esc(t("badgeRead"))}</span>` : (pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : "")}
       </div>
       <div class="book-card-head">
         <div class="book-card-info">
@@ -708,6 +717,7 @@ function openBookMenuModal(bookId) {
     <h4>${esc(rec.title)}</h4>
     <p class="modal-sub">${esc(metaLine)}</p>
     <div class="dialog-list">
+      <button id="bm-act-read">${esc(t(rec.completed ? "markUnread" : "markRead"))}</button>
       <button id="bm-act-rename">${esc(t("rename"))}</button>
       <button id="bm-act-meta">${esc(t("fetchMeta"))}</button>
       <button id="bm-act-export">${esc(t("exportNotes"))}</button>
@@ -716,6 +726,11 @@ function openBookMenuModal(bookId) {
     <div class="dialog-actions"><button class="m3-text-btn" id="bm-act-close">${esc(t("cancel"))}</button></div>
   `, () => {
     $("bm-act-close").onclick = closeModal;
+    $("bm-act-read").onclick = async () => {
+      const full = await dbGetBook(rec.id);
+      if (full) { full.completed = !full.completed; await dbPutBook(full); await refreshLibrary(); }
+      closeModal();
+    };
     $("bm-act-rename").onclick = () => showDialog(`
       <h4>${esc(t("rename"))}</h4>
       <input type="text" id="rename-input" value="${escAttr(rec.title)}" />
@@ -958,17 +973,56 @@ if ("launchQueue" in window) {
   });
 }
 
+/* ================= REALISTIC READING DWELL TRACKER ================= */
+function markReadActivity() { lastReadActivityTs = Date.now(); }
+["pointerdown", "keydown", "wheel"].forEach(ev => window.addEventListener(ev, markReadActivity, { passive: true }));
+
+function schedulePageDwell(page) {
+  if (!activeRecord || page === dwellPage) return;
+  dwellPage = page;
+  clearTimeout(dwellTimer);
+  // Count a page as genuinely read only after >=6s of visible dwell (ignores rapid flicks/scrubbing)
+  dwellTimer = setTimeout(() => {
+    if (!activeRecord || document.body.dataset.view !== "reader" || document.visibilityState !== "visible" || document.body.classList.contains("scroll-locked")) return;
+    if (!autoScrollActive && Date.now() - lastReadActivityTs > 65000) return;
+    if (!Array.isArray(activeRecord.readPages)) activeRecord.readPages = [];
+    if (!activeRecord.readPages.includes(page)) {
+      activeRecord.readPages.push(page);
+      if (activeRecord.readPages.length >= Math.max(1, activeRecord.totalPages)) activeRecord.completed = true;
+      dbPutBook(activeRecord).catch(() => {});
+    }
+  }, 6000);
+}
+
+function startReadingSessionClock() {
+  clearInterval(readTickId);
+  lastReadActivityTs = Date.now();
+  readTickId = setInterval(() => {
+    if (!activeRecord || document.body.dataset.view !== "reader" || document.visibilityState !== "visible" || document.body.classList.contains("scroll-locked")) return;
+    if (!autoScrollActive && Date.now() - lastReadActivityTs > 65000) return;
+    activeRecord.readSeconds = (activeRecord.readSeconds || 0) + 10;
+    dbPutBook(activeRecord).catch(() => {});
+  }, 10000);
+}
+
+function stopReadingSessionClock() {
+  clearTimeout(dwellTimer); dwellTimer = null; dwellPage = 0;
+  clearInterval(readTickId); readTickId = null;
+}
+
 /* ================= READER VIEW & DUAL MODE ================= */
 async function openBookFromLibrary(bookId) {
   const rec = await dbGetBook(bookId);
   if (!rec) return;
   const alreadyInReader = document.body.dataset.view === "reader";
   stopAutoScroll();
+  stopReadingSessionClock();
   setHudOpen(false);
   closeAllOverlays();
   closeModal();
 
   activeRecord = rec;
+  if (!Array.isArray(activeRecord.readPages)) activeRecord.readPages = [];
   activeRecord.lastReadAt = Date.now();
   await dbPutBook(activeRecord);
 
@@ -984,11 +1038,13 @@ async function openBookFromLibrary(bookId) {
   $("scrub-total").textContent = rec.totalPages;
   updateModeChip();
   await mountActiveReadingMode();
+  startReadingSessionClock();
 }
 
 async function closeReaderToLibrary(fromPopState = false) {
   mountToken++;
   stopAutoScroll();
+  stopReadingSessionClock();
   setHudOpen(false);
   closeAllOverlays();
   closeModal();
@@ -1270,6 +1326,8 @@ function updateReadingTelemetry(fromScroll) {
   const changed = page !== lastKnownPage;
   currentPage = page;
   currentChapterTitle = chapterForPage(page);
+  if (fromScroll) markReadActivity();
+  schedulePageDwell(page);
 
   $("thin-progress-fill").style.width = (ratio * 100).toFixed(2) + "%";
   $("pill-page-text").textContent = t("pageOf", page, activeRecord.totalPages);

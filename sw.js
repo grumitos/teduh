@@ -1,4 +1,4 @@
-const CACHE_NAME = "teduh-v5";
+const CACHE_NAME = "teduh-v6";
 const CORE_ASSETS = [
   "./",
   "./index.html",
