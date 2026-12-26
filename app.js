@@ -616,11 +616,11 @@ async function seedStarterBookIfFirstRun() {
         });
       }
       localStorage.setItem("teduh_seeded_v1", "1");
-      localStorage.setItem("teduh_starter_cov_v2", "1");
+      localStorage.setItem("teduh_starter_cov_v3", "1");
       return;
     }
-    // Refresh demo cover once to hi-res Open Library cover for existing installations
-    if (!localStorage.getItem("teduh_starter_cov_v2")) {
+    // Refresh demo cover once to hi-res Spanish edition cover for existing installations
+    if (!localStorage.getItem("teduh_starter_cov_v3")) {
       const rec = await dbGetBook("starter-hechizo");
       if (rec) {
         const resp = await fetch("./book_data.json");
@@ -635,7 +635,7 @@ async function seedStarterBookIfFirstRun() {
           }
         }
       }
-      localStorage.setItem("teduh_starter_cov_v2", "1");
+      localStorage.setItem("teduh_starter_cov_v3", "1");
     }
   } catch {}
 }
