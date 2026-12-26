@@ -409,16 +409,57 @@ function isColorPhotoPatch(data) {
   return samples > 0 && (colorful / samples) >= 0.08;
 }
 
+async function adaptOffscreenDark(bctx, page, vp, pdfjs, w, h, darkTheme, offsetX = 0, offsetY = 0, isStale = null) {
+  // Save true-color photographic/cover patches before inverting paper & text
+  const photoPatches = [];
+  try {
+    const ops = await page.getOperatorList();
+    for (const r of extractImageRects(ops, vp, pdfjs)) {
+      const x0 = Math.max(0, r.x - offsetX);
+      const y0 = Math.max(0, r.y - offsetY);
+      const x1 = Math.min(w, r.x + r.w - offsetX);
+      const y1 = Math.min(h, r.y + r.h - offsetY);
+      if (x1 - x0 < 16 || y1 - y0 < 16) continue;
+      const patch = bctx.getImageData(x0, y0, x1 - x0, y1 - y0);
+      if (isColorPhotoPatch(patch.data)) {
+        const pd = patch.data;
+        for (let i = 0; i < pd.length; i += 4) {
+          pd[i] = (pd[i] * 0.88) | 0;
+          pd[i + 1] = (pd[i + 1] * 0.88) | 0;
+          pd[i + 2] = (pd[i + 2] * 0.88) | 0;
+        }
+        photoPatches.push({ x0, y0, patch });
+      }
+    }
+  } catch {}
+  if (isStale?.()) return false;
+
+  // Adapt white paper -> active dark theme bg, black text -> active ink (preserving B&W diagrams as light-on-dark)
+  const [br, bg, bb] = darkTheme.bgRgb;
+  const [ir, ig, ib] = darkTheme.inkRgb;
+  const full = bctx.getImageData(0, 0, w, h);
+  const d = full.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const inv = 1 - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    d[i] = (br + (ir - br) * inv) | 0;
+    d[i + 1] = (bg + (ig - bg) * inv) | 0;
+    d[i + 2] = (bb + (ib - bb) * inv) | 0;
+  }
+  bctx.putImageData(full, 0, 0);
+  for (const { x0, y0, patch } of photoPatches) bctx.putImageData(patch, x0, y0);
+  return true;
+}
+
 export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, containerWidth, darkTheme = null, zoomBoost = 1, isStale = null) {
   const pdfjs = await getPdfJs();
   const page = await pdfDoc.getPage(pageNum);
   try {
     if (isStale?.()) return false;
     const vp1 = page.getViewport({ scale: 1 });
-    // Supersample (>=2x) for vector-sharp text on desktop & mobile zoom while staying within safe GPU budget
+    // Supersample (>=2x on 1x desktop, full native DPR on phones) while staying within safe GPU budget
     const baseDpr = Math.max(window.devicePixelRatio || 1, 2);
-    let scale = (containerWidth / vp1.width) * Math.min(baseDpr * Math.max(1, zoomBoost), 3.6);
-    const maxPixels = 10_000_000;
+    let scale = (containerWidth / vp1.width) * Math.min(baseDpr * Math.max(1, zoomBoost), 4.5);
+    const maxPixels = 12_000_000;
     const estPixels = (vp1.width * scale) * (vp1.height * scale);
     if (estPixels > maxPixels) scale *= Math.sqrt(maxPixels / estPixels);
 
@@ -436,47 +477,61 @@ export async function renderOriginalPageToCanvas(pdfDoc, pageNum, canvas, contai
     await page.render({ canvasContext: bctx, viewport: vp }).promise;
     if (isStale?.()) { buf.width = 0; buf.height = 0; return false; }
 
-    if (darkTheme) {
-      // Save true-color photographic/cover patches before inverting paper & text
-      const photoPatches = [];
-      try {
-        const ops = await page.getOperatorList();
-        for (const r of extractImageRects(ops, vp, pdfjs)) {
-          const patch = bctx.getImageData(r.x, r.y, r.w, r.h);
-          if (isColorPhotoPatch(patch.data)) {
-            const pd = patch.data;
-            for (let i = 0; i < pd.length; i += 4) {
-              pd[i] = (pd[i] * 0.88) | 0;
-              pd[i + 1] = (pd[i + 1] * 0.88) | 0;
-              pd[i + 2] = (pd[i + 2] * 0.88) | 0;
-            }
-            photoPatches.push({ r, patch });
-          }
-        }
-      } catch {}
-      if (isStale?.()) { buf.width = 0; buf.height = 0; return false; }
-
-      // Adapt white paper -> active dark theme bg, black text -> active ink (preserving B&W diagrams as light-on-dark)
-      const [br, bg, bb] = darkTheme.bgRgb;
-      const [ir, ig, ib] = darkTheme.inkRgb;
-      const full = bctx.getImageData(0, 0, w, h);
-      const d = full.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const inv = 1 - (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
-        d[i] = (br + (ir - br) * inv) | 0;
-        d[i + 1] = (bg + (ig - bg) * inv) | 0;
-        d[i + 2] = (bb + (ib - bb) * inv) | 0;
-      }
-      bctx.putImageData(full, 0, 0);
-
-      // Restore true-color photos & covers cleanly on top
-      for (const { r, patch } of photoPatches) bctx.putImageData(patch, r.x, r.y);
+    if (darkTheme && !(await adaptOffscreenDark(bctx, page, vp, pdfjs, w, h, darkTheme, 0, 0, isStale))) {
+      buf.width = 0; buf.height = 0; return false;
     }
 
     if (isStale?.() || !canvas.isConnected) { buf.width = 0; buf.height = 0; return false; }
-    // Atomic single blit onto the visible canvas
     canvas.width = w;
     canvas.height = h;
+    canvas.getContext("2d").drawImage(buf, 0, 0);
+    buf.width = 0; buf.height = 0;
+    return true;
+  } finally {
+    try { page.cleanup(); } catch {}
+  }
+}
+
+// Viewport-tiled native-DPI render for razor-sharp 2x..5x pinch zoom without full-page GPU blowup
+export async function renderOriginalTileToCanvas(pdfDoc, pageNum, canvas, slotWidth, crop, zoomScale, darkTheme = null, isStale = null) {
+  const pdfjs = await getPdfJs();
+  const page = await pdfDoc.getPage(pageNum);
+  try {
+    if (isStale?.()) return false;
+    const vp1 = page.getViewport({ scale: 1 });
+    const dpr = Math.max(window.devicePixelRatio || 1, 1.5);
+    const pixelRatio = dpr * Math.max(1, zoomScale);
+    let pxW = Math.max(1, Math.round(crop.w * pixelRatio));
+    let pxH = Math.max(1, Math.round(crop.h * pixelRatio));
+    let adj = 1;
+    const maxTilePx = 6_500_000;
+    if (pxW * pxH > maxTilePx) {
+      adj = Math.sqrt(maxTilePx / (pxW * pxH));
+      pxW = Math.max(1, Math.round(pxW * adj));
+      pxH = Math.max(1, Math.round(pxH * adj));
+    }
+    const effRatio = pixelRatio * adj;
+    const scale = (slotWidth / vp1.width) * effRatio;
+    const offsetX = Math.round(crop.x * effRatio);
+    const offsetY = Math.round(crop.y * effRatio);
+    const vp = page.getViewport({ scale });
+
+    const buf = document.createElement("canvas");
+    buf.width = pxW;
+    buf.height = pxH;
+    const bctx = buf.getContext("2d", { willReadFrequently: !!darkTheme });
+    bctx.fillStyle = "#ffffff";
+    bctx.fillRect(0, 0, pxW, pxH);
+    await page.render({ canvasContext: bctx, viewport: vp, transform: [1, 0, 0, 1, -offsetX, -offsetY] }).promise;
+    if (isStale?.()) { buf.width = 0; buf.height = 0; return false; }
+
+    if (darkTheme && !(await adaptOffscreenDark(bctx, page, vp, pdfjs, pxW, pxH, darkTheme, offsetX, offsetY, isStale))) {
+      buf.width = 0; buf.height = 0; return false;
+    }
+
+    if (isStale?.() || !canvas.isConnected) { buf.width = 0; buf.height = 0; return false; }
+    canvas.width = pxW;
+    canvas.height = pxH;
     canvas.getContext("2d").drawImage(buf, 0, 0);
     buf.width = 0; buf.height = 0;
     return true;

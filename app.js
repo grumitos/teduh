@@ -1,4 +1,4 @@
-import { esc, parsePdfFile, openPdfDocument, renderOriginalPageToCanvas } from "./pdf-engine.js";
+import { esc, parsePdfFile, openPdfDocument, renderOriginalPageToCanvas, renderOriginalTileToCanvas } from "./pdf-engine.js";
 
 /* ================= TRILINGUAL I18N (ES / ID / EN) ================= */
 const fmtTimeLeft = (m, hUnit, mUnit, suffix) => {
@@ -296,7 +296,7 @@ function applyLanguage() {
   if ($("settings-sheet").classList.contains("open")) updateSettingsPreview();
 }
 
-let activeDarkOptics = null, origThemeRefreshTimer = null, origPinchTimer = null, origPinchScale = 1;
+let activeDarkOptics = null, origThemeRefreshTimer = null, origTileTimer = null;
 
 function getActiveDarkOptics() { return activeDarkOptics; }
 
@@ -305,21 +305,75 @@ function getOrigTargetWidth() {
   return Math.max(280, Math.round(Math.min(Math.max(280, wrapW - 16), 844) * origZoom));
 }
 
+function clearOrigTile(slot) {
+  const tile = slot?.querySelector("canvas.orig-tile");
+  if (!tile) return;
+  tile.dataset.gen = String((+tile.dataset.gen || 0) + 1);
+  tile.classList.remove("ready");
+  tile.width = 0; tile.height = 0;
+}
+
 function renderOrigSlot(slot, token = mountToken) {
   if (!activePdfDoc || !slot) return;
-  const canvas = slot.querySelector("canvas");
+  const canvas = slot.querySelector("canvas.orig-base");
   const gen = (+slot.dataset.gen || 0) + 1;
   slot.dataset.gen = String(gen);
   slot.dataset.rendered = "1";
   const isStale = () => token !== mountToken || !activePdfDoc || +slot.dataset.gen !== gen;
-  renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, getOrigTargetWidth(), getActiveDarkOptics(), origPinchScale, isStale)
+  renderOriginalPageToCanvas(activePdfDoc, +slot.dataset.page, canvas, getOrigTargetWidth(), getActiveDarkOptics(), 1, isStale)
     .then(ok => {
       if (!ok || isStale()) return;
       canvas.classList.add("ready");
       slot.querySelector(".orig-page-loading")?.classList.add("hidden");
       slot.style.minHeight = "auto";
+      if ((window.visualViewport?.scale || 1) > 1.18) scheduleOrigTileRefresh(60);
     })
     .catch(() => { if (!isStale()) slot.dataset.rendered = "0"; });
+}
+
+function scheduleOrigTileRefresh(delay = 140) {
+  if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
+  clearTimeout(origTileTimer);
+  origTileTimer = setTimeout(() => {
+    if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
+    const vv = window.visualViewport;
+    const scale = vv ? (vv.scale || 1) : 1;
+    const slots = $("original-wrap").querySelectorAll(".orig-page-slot");
+    if (!vv || scale <= 1.18) {
+      slots.forEach(clearOrigTile);
+      return;
+    }
+    const padX = vv.width * 0.18, padY = vv.height * 0.18;
+    const visL = vv.offsetLeft - padX, visT = vv.offsetTop - padY;
+    const visR = vv.offsetLeft + vv.width + padX, visB = vv.offsetTop + vv.height + padY;
+    const token = mountToken;
+
+    slots.forEach(slot => {
+      const r = slot.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) { clearOrigTile(slot); return; }
+      const x0 = Math.max(0, Math.floor(visL - r.left));
+      const y0 = Math.max(0, Math.floor(visT - r.top));
+      const x1 = Math.min(r.width, Math.ceil(visR - r.left));
+      const y1 = Math.min(r.height, Math.ceil(visB - r.top));
+      const cw = x1 - x0, ch = y1 - y0;
+      if (cw < 24 || ch < 24) { clearOrigTile(slot); return; }
+      const tile = slot.querySelector("canvas.orig-tile");
+      if (!tile) return;
+      const gen = (+tile.dataset.gen || 0) + 1;
+      tile.dataset.gen = String(gen);
+      const isStale = () => token !== mountToken || !activePdfDoc || +tile.dataset.gen !== gen;
+      renderOriginalTileToCanvas(activePdfDoc, +slot.dataset.page, tile, r.width, { x: x0, y: y0, w: cw, h: ch }, scale, getActiveDarkOptics(), isStale)
+        .then(ok => {
+          if (!ok || isStale()) return;
+          tile.style.left = x0 + "px";
+          tile.style.top = y0 + "px";
+          tile.style.width = cw + "px";
+          tile.style.height = ch + "px";
+          tile.classList.add("ready");
+        })
+        .catch(() => {});
+    });
+  }, delay);
 }
 
 function refreshVisibleOriginalPages(delay = 120) {
@@ -328,31 +382,27 @@ function refreshVisibleOriginalPages(delay = 120) {
   origThemeRefreshTimer = setTimeout(() => {
     if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
     $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
+      clearOrigTile(s);
       if (s.dataset.rendered !== "1") return;
       const r = s.getBoundingClientRect();
       if (r.bottom > -400 && r.top < window.innerHeight + 400) {
         renderOrigSlot(s);
       } else {
-        const c = s.querySelector("canvas");
+        const c = s.querySelector("canvas.orig-base");
         c.width = 0; c.height = 0; c.classList.remove("ready");
         s.dataset.rendered = "0";
         s.querySelector(".orig-page-loading")?.classList.remove("hidden");
       }
     });
+    if ((window.visualViewport?.scale || 1) > 1.18) scheduleOrigTileRefresh(80);
   }, delay);
 }
 const scheduleOriginalThemeRefresh = () => refreshVisibleOriginalPages(120);
 
 if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", () => {
-    if (document.body.dataset.view !== "reader" || activeViewMode !== "original" || !activePdfDoc) return;
-    const sc = Math.max(1, Math.min(window.visualViewport.scale || 1, 2.6));
-    if (Math.abs(sc - origPinchScale) < 0.22) return;
-    clearTimeout(origPinchTimer);
-    origPinchTimer = setTimeout(() => {
-      origPinchScale = sc;
-      refreshVisibleOriginalPages(0);
-    }, 220);
+  window.visualViewport.addEventListener("resize", () => scheduleOrigTileRefresh(140));
+  window.visualViewport.addEventListener("scroll", () => {
+    if ((window.visualViewport?.scale || 1) > 1.18) scheduleOrigTileRefresh(160);
   });
 }
 
@@ -1525,6 +1575,7 @@ $("btn-orig-zoom").addEventListener("click", () => {
   const levels = [1, 1.4, 1.85];
   origZoom = levels[(levels.indexOf(origZoom) + 1) % levels.length];
   $("original-wrap").querySelectorAll(".orig-page-slot").forEach(s => {
+    clearOrigTile(s);
     s.style.width = `${origZoom * 100}%`;
     if (s.dataset.rendered !== "1") {
       const baseH = +s.dataset.estH || 420;
@@ -1535,7 +1586,8 @@ $("btn-orig-zoom").addEventListener("click", () => {
     if (r.bottom > -400 && r.top < window.innerHeight + 400) {
       renderOrigSlot(s);
     } else {
-      const c = s.querySelector("canvas");
+      const c = s.querySelector("canvas.orig-base");
+      clearOrigTile(s);
       c.width = 0; c.height = 0; c.classList.remove("ready");
       s.dataset.rendered = "0";
       s.querySelector(".orig-page-loading")?.classList.remove("hidden");
@@ -1545,7 +1597,7 @@ $("btn-orig-zoom").addEventListener("click", () => {
 });
 
 async function cleanupOriginalPdf() {
-  origPinchScale = 1;
+  clearTimeout(origTileTimer);
   if (origObserver) { origObserver.disconnect(); origObserver = null; }
   if (activePdfDoc) { try { await activePdfDoc.destroy(); } catch {} activePdfDoc = null; }
   $("original-wrap").innerHTML = "";
@@ -1662,7 +1714,7 @@ async function renderOriginalDarkStream(forcePage = null, token = mountToken, re
       slot.dataset.page = p;
       slot.dataset.estH = estH;
       slot.style.minHeight = estH + "px";
-      slot.innerHTML = `<span class="orig-page-loading">${esc(t("pageShort", p))}</span><canvas></canvas>`;
+      slot.innerHTML = `<span class="orig-page-loading">${esc(t("pageShort", p))}</span><canvas class="orig-base"></canvas><canvas class="orig-tile"></canvas>`;
       frag.appendChild(slot);
     }
     $("original-wrap").innerHTML = "";
@@ -1673,13 +1725,14 @@ async function renderOriginalDarkStream(forcePage = null, token = mountToken, re
     origObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         const slot = entry.target;
-        const canvas = slot.querySelector("canvas");
+        const canvas = slot.querySelector("canvas.orig-base");
         if (entry.isIntersecting) {
           if (slot.dataset.rendered === "1" || !activePdfDoc) return;
           renderOrigSlot(slot, token);
         } else if (slot.dataset.rendered === "1") {
           const h = slot.offsetHeight || Math.round((+slot.dataset.estH || estH) * origZoom);
           slot.style.minHeight = h + "px";
+          clearOrigTile(slot);
           canvas.width = 0; canvas.height = 0; canvas.classList.remove("ready");
           slot.dataset.rendered = "0";
           slot.querySelector(".orig-page-loading")?.classList.remove("hidden");
@@ -1807,6 +1860,7 @@ window.addEventListener("scroll", () => {
   requestAnimationFrame(() => {
     scrollRaf = false;
     updateReadingTelemetry(true);
+    if (activeViewMode === "original" && (window.visualViewport?.scale || 1) > 1.18) scheduleOrigTileRefresh(160);
     if (!isReflowing && !document.body.classList.contains("scroll-locked") && hudOpen && !$("search-bar").classList.contains("open")) {
       const thresh = hudAutoHideTimer ? 36 : 120;
       if (Math.abs(window.scrollY - hudOpenedAtY) > thresh) setHudOpen(false);
