@@ -134,11 +134,11 @@ const I18N = {
 const THEME_OPTICS = {
   dark:             { dark: true,  bg: [17, 19, 24],    liftMax: [31, 34, 41],    inkMin: [122, 125, 134], inkMax: [226, 226, 233] },
   oled:             { dark: true,  bg: [0, 0, 0],       liftMax: [22, 24, 30],    inkMin: [112, 115, 124], inkMax: [220, 221, 228] },
-  rose:             { dark: true,  bg: [24, 20, 22],    liftMax: [40, 33, 36],    inkMin: [142, 130, 134], inkMax: [240, 228, 230] },
-  serenity:         { dark: true,  bg: [19, 23, 31],    liftMax: [33, 39, 50],    inkMin: [128, 136, 150], inkMax: [228, 234, 246] },
+  rose:             { dark: true,  bg: [24, 20, 20],    liftMax: [40, 33, 33],    inkMin: [145, 131, 131], inkMax: [244, 229, 229] },
+  serenity:         { dark: true,  bg: [19, 22, 31],    liftMax: [33, 38, 51],    inkMin: [128, 136, 152], inkMax: [228, 234, 246] },
   slate:            { dark: true,  bg: [29, 33, 39],    liftMax: [44, 49, 57],    inkMin: [134, 138, 146], inkMax: [224, 226, 232] },
-  "rose-light":     { dark: false, bg: [247, 239, 240], liftMax: [247, 239, 240], inkMin: [96, 82, 86],    inkMax: [30, 21, 24] },
-  "serenity-light": { dark: false, bg: [238, 242, 248], liftMax: [238, 242, 248], inkMin: [80, 92, 108],   inkMax: [21, 30, 42] },
+  "rose-light":     { dark: false, bg: [250, 242, 242], liftMax: [250, 242, 242], inkMin: [100, 84, 84],   inkMax: [35, 25, 25] },
+  "serenity-light": { dark: false, bg: [240, 244, 250], liftMax: [240, 244, 250], inkMin: [80, 92, 112],   inkMax: [22, 31, 46] },
   sepia:            { dark: false, bg: [237, 234, 226], liftMax: [237, 234, 226], inkMin: [92, 90, 86],    inkMax: [31, 30, 28] },
   light:            { dark: false, bg: [249, 249, 255], liftMax: [249, 249, 255], inkMin: [94, 97, 106],   inkMax: [22, 25, 30] }
 };
@@ -601,20 +601,42 @@ $("backdrop").addEventListener("touchmove", e => { if (e.cancelable) e.preventDe
 
 /* ================= LIBRARY ================= */
 async function seedStarterBookIfFirstRun() {
-  if (localStorage.getItem("teduh_seeded_v1")) return;
   try {
-    if ((await dbGetAllBooks()).length > 0) { localStorage.setItem("teduh_seeded_v1", "1"); return; }
-    const resp = await fetch("./book_data.json");
-    if (!resp.ok) return;
-    const data = await resp.json();
-    await dbPutBook({
-      id: "starter-hechizo", title: data.title || "Hechizo", author: data.author || "Sarah Singleton",
-      totalPages: data.totalPages || 106, totalWords: data.totalWords || 56651,
-      cover: (data.blocks || []).find(b => b.type === "cover")?.img || "",
-      isScanned: false, hasBlob: false, addedAt: Date.now(), lastReadAt: 0,
-      scrollRatio: 0, currentPage: 1, viewMode: "liquid", bookmarks: [], highlights: [], bookData: data
-    });
-    localStorage.setItem("teduh_seeded_v1", "1");
+    if (!localStorage.getItem("teduh_seeded_v1")) {
+      if ((await dbGetAllBooks()).length === 0) {
+        const resp = await fetch("./book_data.json");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        await dbPutBook({
+          id: "starter-hechizo", title: data.title || "Hechizo", author: data.author || "Sarah Singleton",
+          totalPages: data.totalPages || 106, totalWords: data.totalWords || 56651,
+          cover: (data.blocks || []).find(b => b.type === "cover")?.img || "",
+          isScanned: false, hasBlob: false, addedAt: Date.now(), lastReadAt: 0,
+          scrollRatio: 0, currentPage: 1, viewMode: "liquid", bookmarks: [], highlights: [], bookData: data
+        });
+      }
+      localStorage.setItem("teduh_seeded_v1", "1");
+      localStorage.setItem("teduh_starter_cov_v2", "1");
+      return;
+    }
+    // Refresh demo cover once to hi-res Open Library cover for existing installations
+    if (!localStorage.getItem("teduh_starter_cov_v2")) {
+      const rec = await dbGetBook("starter-hechizo");
+      if (rec) {
+        const resp = await fetch("./book_data.json");
+        if (resp.ok) {
+          const data = await resp.json();
+          const hiCov = (data.blocks || []).find(b => b.type === "cover")?.img || "";
+          if (hiCov) {
+            rec.cover = hiCov;
+            const cb = rec.bookData?.blocks?.find(b => b.type === "cover");
+            if (cb) cb.img = hiCov;
+            await dbPutBook(rec);
+          }
+        }
+      }
+      localStorage.setItem("teduh_starter_cov_v2", "1");
+    }
   } catch {}
 }
 
@@ -876,7 +898,12 @@ async function enrichBookMetadataOnline(bookId, opts = {}) {
   try {
     const q = (customQuery || [rec.title, rec.author].filter(Boolean).join(" ")).trim();
     const isbn = customQuery ? "" : (rec.bookData?.isbn || "");
-    const best = await queryOnlineBookSources(q, customQuery || rec.title, rec.author, isbn, force, ctrl.signal);
+    let best = await queryOnlineBookSources(q, customQuery || rec.title, rec.author, isbn, force, ctrl.signal);
+    // Fallback for translated editions: try halftitle/original title extracted from PDF if primary title missed
+    if (!best && !customQuery && rec.bookData?.altTitle) {
+      const altQ = [rec.bookData.altTitle, rec.author].filter(Boolean).join(" ").trim();
+      best = await queryOnlineBookSources(altQ, rec.bookData.altTitle, rec.author, "", false, ctrl.signal);
+    }
     if (!best) return false;
 
     let changed = false;

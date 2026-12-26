@@ -65,47 +65,49 @@
   --orig-page-filter: invert(0.92) hue-rotate(180deg) contrast(1.06);
 }
 
+/* Pantone 13-1520 Rose Quartz (#F7CAC9) — Dark M3 Tonal Palette */
 [data-theme="rose"] {
-  --md-sys-color-surface: #181416;
-  --md-sys-color-surface-container-low: #201b1d;
-  --md-sys-color-surface-container: #251f22;
-  --md-sys-color-surface-container-high: #30282c;
-  --md-sys-color-surface-container-highest: #3b3236;
-  --md-sys-color-on-surface: #f0e5e7;
-  --md-sys-color-on-surface-variant: #d6c7cb;
-  --md-sys-color-primary: #f4c4ca;
-  --md-sys-color-on-primary: #4c2329;
-  --md-sys-color-primary-container: #65383f;
-  --md-sys-color-on-primary-container: #ffd9dd;
-  --md-sys-color-secondary-container: #5b3a40;
-  --md-sys-color-on-secondary-container: #fbdce0;
-  --md-sys-color-outline: #a29296;
-  --md-sys-color-outline-variant: #524649;
-  --mark-bg: rgba(242, 191, 197, 0.24);
-  --search-bg: rgba(242, 191, 197, 0.30);
-  --search-active: rgba(242, 191, 197, 0.56);
+  --md-sys-color-surface: #181414;
+  --md-sys-color-surface-container-low: #201b1b;
+  --md-sys-color-surface-container: #262020;
+  --md-sys-color-surface-container-high: #312929;
+  --md-sys-color-surface-container-highest: #3c3333;
+  --md-sys-color-on-surface: #f2e7e7;
+  --md-sys-color-on-surface-variant: #d9c8c8;
+  --md-sys-color-primary: #f7cac9;
+  --md-sys-color-on-primary: #4c2323;
+  --md-sys-color-primary-container: #693c3b;
+  --md-sys-color-on-primary-container: #ffdcdb;
+  --md-sys-color-secondary-container: #5c3e3d;
+  --md-sys-color-on-secondary-container: #fce0df;
+  --md-sys-color-outline: #a39292;
+  --md-sys-color-outline-variant: #524545;
+  --mark-bg: rgba(247, 202, 201, 0.24);
+  --search-bg: rgba(247, 202, 201, 0.30);
+  --search-active: rgba(247, 202, 201, 0.56);
   --orig-page-filter: invert(0.88) sepia(0.08) hue-rotate(165deg) contrast(1.02);
 }
 
+/* Pantone 15-3919 Serenity (#92A8D1) — Dark M3 Tonal Palette */
 [data-theme="serenity"] {
-  --md-sys-color-surface: #13171f;
-  --md-sys-color-surface-container-low: #1a1f29;
-  --md-sys-color-surface-container: #1f2531;
-  --md-sys-color-surface-container-high: #29303e;
-  --md-sys-color-surface-container-highest: #343c4c;
+  --md-sys-color-surface: #13161f;
+  --md-sys-color-surface-container-low: #1a1e28;
+  --md-sys-color-surface-container: #202532;
+  --md-sys-color-surface-container-high: #2a3040;
+  --md-sys-color-surface-container-highest: #353c4e;
   --md-sys-color-on-surface: #e4e9f4;
-  --md-sys-color-on-surface-variant: #c5cee0;
-  --md-sys-color-primary: #b0c6ec;
-  --md-sys-color-on-primary: #172f52;
-  --md-sys-color-primary-container: #31496e;
-  --md-sys-color-on-primary-container: #dce8ff;
-  --md-sys-color-secondary-container: #3c485e;
-  --md-sys-color-on-secondary-container: #d8e3f8;
-  --md-sys-color-outline: #929bad;
-  --md-sys-color-outline-variant: #464e60;
-  --mark-bg: rgba(166, 190, 230, 0.24);
-  --search-bg: rgba(166, 190, 230, 0.30);
-  --search-active: rgba(166, 190, 230, 0.56);
+  --md-sys-color-on-surface-variant: #c4cde0;
+  --md-sys-color-primary: #a3b7dc;
+  --md-sys-color-on-primary: #152b4f;
+  --md-sys-color-primary-container: #32486e;
+  --md-sys-color-on-primary-container: #dae6ff;
+  --md-sys-color-secondary-container: #3b4861;
+  --md-sys-color-on-secondary-container: #d8e4fa;
+  --md-sys-color-outline: #8f99ad;
+  --md-sys-color-outline-variant: #464e62;
+  --mark-bg: rgba(146, 168, 209, 0.26);
+  --search-bg: rgba(146, 168, 209, 0.32);
+  --search-active: rgba(146, 168, 209, 0.56);
   --orig-page-filter: invert(0.88) hue-rotate(185deg) contrast(1.02);
 }
 
@@ -136,45 +138,47 @@
   --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
+/* Pantone 13-1520 Rose Quartz (#F7CAC9) — Daylight M3 Tonal Palette */
 [data-theme="rose-light"] {
-  --md-sys-color-surface: #f7eff0;
-  --md-sys-color-surface-container-low: #f1e6e8;
-  --md-sys-color-surface-container: #eadde0;
-  --md-sys-color-surface-container-high: #e2d4d7;
-  --md-sys-color-surface-container-highest: #dacbce;
-  --md-sys-color-on-surface: #21181a;
-  --md-sys-color-on-surface-variant: #4c3d40;
-  --md-sys-color-primary: #6f3b45;
-  --md-sys-color-primary-container: #f4cfd4;
-  --md-sys-color-on-primary-container: #2e1117;
-  --md-sys-color-secondary-container: #e8d3d7;
-  --md-sys-color-on-secondary-container: #2b1c1f;
-  --md-sys-color-outline: #776569;
-  --md-sys-color-outline-variant: #c6b5b8;
-  --mark-bg: rgba(158, 90, 102, 0.22);
-  --search-bg: rgba(158, 90, 102, 0.26);
-  --search-active: rgba(158, 90, 102, 0.48);
+  --md-sys-color-surface: #faf2f2;
+  --md-sys-color-surface-container-low: #f4e8e8;
+  --md-sys-color-surface-container: #eee0df;
+  --md-sys-color-surface-container-high: #e7d6d5;
+  --md-sys-color-surface-container-highest: #e0cccb;
+  --md-sys-color-on-surface: #231919;
+  --md-sys-color-on-surface-variant: #503f3f;
+  --md-sys-color-primary: #824443;
+  --md-sys-color-primary-container: #f7cac9;
+  --md-sys-color-on-primary-container: #3a1717;
+  --md-sys-color-secondary-container: #f0d7d6;
+  --md-sys-color-on-secondary-container: #321d1d;
+  --md-sys-color-outline: #7c6969;
+  --md-sys-color-outline-variant: #ccb8b7;
+  --mark-bg: rgba(180, 102, 100, 0.22);
+  --search-bg: rgba(180, 102, 100, 0.26);
+  --search-active: rgba(180, 102, 100, 0.48);
   --orig-page-filter: sepia(0.05) brightness(0.97);
 }
 
+/* Pantone 15-3919 Serenity (#92A8D1) — Daylight M3 Tonal Palette */
 [data-theme="serenity-light"] {
-  --md-sys-color-surface: #eef2f8;
-  --md-sys-color-surface-container-low: #e6ecf4;
-  --md-sys-color-surface-container: #dde5f0;
-  --md-sys-color-surface-container-high: #d4dde9;
-  --md-sys-color-surface-container-highest: #cbd5e3;
-  --md-sys-color-on-surface: #17202c;
-  --md-sys-color-on-surface-variant: #3e4b5e;
-  --md-sys-color-primary: #33527d;
-  --md-sys-color-primary-container: #cfe0fa;
-  --md-sys-color-on-primary-container: #0c1f3a;
-  --md-sys-color-secondary-container: #d3dfef;
-  --md-sys-color-on-secondary-container: #152336;
-  --md-sys-color-outline: #647185;
-  --md-sys-color-outline-variant: #b7c3d4;
-  --mark-bg: rgba(51, 82, 125, 0.20);
-  --search-bg: rgba(51, 82, 125, 0.25);
-  --search-active: rgba(51, 82, 125, 0.46);
+  --md-sys-color-surface: #f0f4fa;
+  --md-sys-color-surface-container-low: #e7edf6;
+  --md-sys-color-surface-container: #dfe6f2;
+  --md-sys-color-surface-container-high: #d5dfee;
+  --md-sys-color-surface-container-highest: #ccd7e9;
+  --md-sys-color-on-surface: #161f2e;
+  --md-sys-color-on-surface-variant: #3e4b61;
+  --md-sys-color-primary: #375280;
+  --md-sys-color-primary-container: #c5d4ee;
+  --md-sys-color-on-primary-container: #112442;
+  --md-sys-color-secondary-container: #d3dff2;
+  --md-sys-color-on-secondary-container: #16253c;
+  --md-sys-color-outline: #64728a;
+  --md-sys-color-outline-variant: #b7c4d9;
+  --mark-bg: rgba(146, 168, 209, 0.30);
+  --search-bg: rgba(146, 168, 209, 0.36);
+  --search-active: rgba(146, 168, 209, 0.56);
   --orig-page-filter: brightness(0.97) contrast(0.98);
 }
 

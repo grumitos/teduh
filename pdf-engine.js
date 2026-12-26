@@ -346,16 +346,23 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     }
     flushP();
 
-    // Scan first 4 & last 3 pages for an ISBN-13 for exact edition metadata/cover lookup
-    let isbn = "";
+    // Scan first 4 & last 3 pages for ISBN-13 and any distinct halftitle (helps match translated editions)
+    let isbn = "", altTitle = "";
     const scanPages = [...allPages.slice(0, 4), ...allPages.slice(-3)];
     for (const ls of scanPages) {
       const m = ls.map(l => l.plain).join(" ").match(/\b(97[89][-\s]?(?:\d[-\s]?){9}\d)\b/);
       if (m) { isbn = m[1].replace(/[^0-9]/g, ""); break; }
     }
+    for (let pi = 1; pi < Math.min(4, allPages.length) && !altTitle; pi++) {
+      const ls = allPages[pi];
+      if (ls.length >= 2 && ls.length <= 8) {
+        const cand = ls.find(l => l.fs >= bodyFs * 1.15 && l.plain.length >= 3 && l.plain.length <= 40 && l.plain.toLowerCase() !== title.toLowerCase() && !isHeadingLine(l.plain) && !/^\d+$/.test(l.plain));
+        if (cand) altTitle = cand.plain;
+      }
+    }
 
     const totalWords = blocks.reduce((acc, b) => acc + (b.html ? b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length : 0), 0);
-    return { title, author, isbn, totalPages: total, totalWords, cover, hasEmbeddedCover, coverWidth, isScanned, toc: embeddedOutline.length >= 2 ? embeddedOutline : autoToc, footnotes: {}, blocks };
+    return { title, author, isbn, altTitle, totalPages: total, totalWords, cover, hasEmbeddedCover, coverWidth, isScanned, toc: embeddedOutline.length >= 2 ? embeddedOutline : autoToc, footnotes: {}, blocks };
   } finally {
     try { await pdf.destroy(); } catch {}
   }
