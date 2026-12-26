@@ -252,14 +252,25 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     }
 
     const isScanned = (totalChars / Math.max(1, total)) < 45;
-    const sizes = [], fills = [];
-    allPages.forEach(ls => ls.forEach(l => {
-      sizes.push(Math.round(l.fs * 2) / 2);
-      if (l.plain.length > 35) fills.push(l.endX / l.colRight);
-    }));
+    const sizes = [], fills = [], steps = [];
+    allPages.forEach(ls => {
+      for (let i = 0; i < ls.length; i++) {
+        const l = ls[i];
+        sizes.push(Math.round(l.fs * 2) / 2);
+        if (l.plain.length > 35) fills.push(l.endX / l.colRight);
+        if (i > 0 && ls[i - 1].colIdx === l.colIdx) {
+          const dy = l.y - ls[i - 1].y;
+          if (dy > 4 && dy < 60) steps.push(Math.round(dy * 2) / 2);
+        }
+      }
+    });
     sizes.sort((a, b) => a - b);
     fills.sort((a, b) => a - b);
     const bodyFs = sizes[Math.floor(sizes.length * 0.5)] || 12;
+    const bodySteps = steps.filter(d => d >= bodyFs * 0.9 && d <= bodyFs * 2.4).sort((a, b) => a - b);
+    const bodyStep = bodySteps.length >= 12
+      ? Math.max(bodyFs * 1.12, Math.min(bodyFs * 2.15, bodySteps[Math.floor(bodySteps.length * 0.4)]))
+      : bodyFs * 1.32;
     const rightRatio = fills[Math.floor(fills.length * 0.78)] || 0.86;
     const repMin = Math.max(3, Math.floor(total * 0.24));
 
@@ -318,7 +329,8 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
         }
 
         const centered = ln.x > ln.pageW * 0.22 && (ln.pageW - ln.endX) > ln.pageW * 0.18;
-        if ((ln.fs >= bodyFs * 1.24 && ln.plain.length <= 95) ||
+        const okHeadLen = ln.plain.length >= 2 || /^[IVXLCDM\d]$/.test(ln.plain);
+        if ((okHeadLen && ln.fs >= bodyFs * 1.24 && ln.plain.length <= 95) ||
             (isHeadingLine(ln.plain) && ln.plain.length <= 65 && (centered || ln.bold || ln.fs >= bodyFs * 1.05))) {
           flushP();
           const prevBlk = blocks[blocks.length - 1];
@@ -345,8 +357,8 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
         if (openP) {
           const sameCol = openP.lastPage === pnum && openP.lastCol === ln.colIdx;
           const dy = sameCol ? (ln.y - openP.lastY) : 0;
-          if (sameCol && dy > bodyFs * 3.6) { newPara = true; sceneBreak = true; }
-          else if ((sameCol && dy > bodyFs * 1.62) || /^[—–«]/.test(ln.plain) || /^-[A-ZÁÉÍÓÚÑ¡¿"']/.test(ln.plain) || (sameCol && ln.x > openP.baseX + bodyFs * 0.9)) {
+          if (sameCol && dy > bodyStep * 3.1) { newPara = true; sceneBreak = true; }
+          else if ((sameCol && dy > bodyStep * 1.32) || /^[—–«]/.test(ln.plain) || /^-[A-ZÁÉÍÓÚÑ¡¿"']/.test(ln.plain) || (sameCol && ln.x > openP.baseX + bodyFs * 0.9)) {
             newPara = true;
           } else if (/[.?!…»:\"]$/.test(openP.lastPlain) && ((openP.lastEndX / openP.lastColRight) < rightRatio - 0.08 || (openP.lastPage !== pnum && openP.lastY < openP.lastPageH * 0.78))) {
             newPara = true;
@@ -365,8 +377,9 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
         } else {
           const anchor = (!anchored && openP.lastPage !== pnum) ? `<span class="page-anchor" data-page="${pnum}"></span>` : "";
           if (anchor) anchored = true;
-          openP.html = (/[a-záéíóúñ]-$/i.test(openP.lastPlain) && openP.html.endsWith("-") && !openP.html.endsWith("—"))
-            ? openP.html.slice(0, -1) + anchor + ln.rich
+          const dehyph = /[a-z\u00c0-\u024f][\-\u00ad]$/i.test(openP.lastPlain) && /[\-\u00ad](?:<\/(?:em|strong)>)*$/.test(openP.html) && !openP.html.endsWith("—");
+          openP.html = dehyph
+            ? openP.html.replace(/[\-\u00ad]((?:<\/(?:em|strong)>)*)$/, "$1") + anchor + ln.rich
             : openP.html + " " + anchor + ln.rich;
           Object.assign(openP, {
             lastPage: pnum, lastCol: ln.colIdx, lastY: ln.y, lastEndX: ln.endX,

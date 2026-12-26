@@ -4,9 +4,10 @@
 const ALLOWED_IMAGE_HOSTS = new Set([
   "i.gr-assets.com",
   "images-na.ssl-images-amazon.com",
-  "covers.openlibrary.org",
-  "is1-ssl.mzstatic.com"
+  "m.media-amazon.com",
+  "covers.openlibrary.org"
 ]);
+const isAllowedImageHost = host => ALLOWED_IMAGE_HOSTS.has(host) || /^is\d+-ssl\.mzstatic\.com$/.test(host);
 
 const SUMMARY_RE = /\b(summary|summaries|resumen|ringkasan|study\s+guide|workbook|analysis\s+of|trivia|quiz)\b/i;
 
@@ -67,7 +68,7 @@ async function fetchCoverAsDataUrl(urls, signal) {
     if (!rawUrl) continue;
     let parsed;
     try { parsed = new URL(rawUrl); } catch { continue; }
-    if (parsed.protocol !== "https:" || !ALLOWED_IMAGE_HOSTS.has(parsed.hostname)) continue;
+    if (parsed.protocol !== "https:" || !isAllowedImageHost(parsed.hostname)) continue;
     try {
       const r = await fetch(parsed.href, { signal, headers: { "User-Agent": "Mozilla/5.0" } });
       if (!r.ok) continue;
