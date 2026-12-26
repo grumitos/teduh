@@ -14,18 +14,22 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Roboto:wght@400;500&display=swap" rel="stylesheet" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..600;1,7..72,300..600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Roboto:wght@400;500&display=fallback" rel="stylesheet" crossorigin="anonymous" />
   <script>
     try {
+      const root = document.documentElement;
+      root.classList.add("booting");
+      setTimeout(() => root.classList.remove("booting"), 550);
       const p = JSON.parse(localStorage.getItem("teduh_prefs_v1") || "{}");
       const bg = { dark: "#111318", oled: "#000000", rose: "#181414", serenity: "#13161f", slate: "#1d2127", "rose-light": "#faf2f2", "serenity-light": "#f0f4fa", sepia: "#edeae2", light: "#f9f9ff" };
       if (p.theme && bg[p.theme]) {
-        document.documentElement.setAttribute("data-theme", p.theme);
-        document.documentElement.style.setProperty("--reader-bg", bg[p.theme]);
+        root.setAttribute("data-theme", p.theme);
+        root.style.setProperty("--reader-bg", bg[p.theme]);
+        root.style.backgroundColor = bg[p.theme];
         const m = document.getElementById("meta-theme-color");
         if (m) m.setAttribute("content", bg[p.theme]);
       }
-      if (p.lang) document.documentElement.lang = p.lang;
+      if (p.langManual && p.lang) root.lang = p.lang;
     } catch {}
   </script>
   <link rel="stylesheet" href="./styles.css" />

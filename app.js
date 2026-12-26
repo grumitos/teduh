@@ -338,6 +338,7 @@ function syncInertStates() {
 function applyPrefs() {
   const root = document.documentElement;
   root.setAttribute("data-theme", prefs.theme);
+  root.style.backgroundColor = "";
 
   const opt = THEME_OPTICS[prefs.theme] || THEME_OPTICS.dark;
   const bgRgb = lerpRgb(opt.bg, opt.liftMax, opt.dark ? prefs.blackLift / 100 : 0);
@@ -496,6 +497,9 @@ function closeAllOverlays() {
   $("outline-drawer").classList.remove("open");
   $("settings-sheet").classList.remove("open");
   $("backdrop").classList.remove("open", "reader-scrim");
+  document.body.classList.remove("settings-open");
+  $("btn-settings")?.classList.remove("active");
+  $("btn-lib-settings")?.classList.remove("active");
   $("outline-drawer").style.transform = "";
   $("settings-sheet").style.transform = "";
   syncBodyLock();
@@ -511,6 +515,9 @@ function closeTopmostOverlay() {
 function openOutline() {
   clearSelectionBar();
   $("settings-sheet").classList.remove("open");
+  document.body.classList.remove("settings-open");
+  $("btn-settings")?.classList.remove("active");
+  $("btn-lib-settings")?.classList.remove("active");
   renderDrawerContent();
   $("outline-drawer").classList.add("open");
   $("backdrop").classList.remove("reader-scrim");
@@ -521,11 +528,16 @@ function openOutline() {
 
 function openSettings() {
   clearSelectionBar();
+  cancelHudAutoHide();
+  hudHoverOpened = false;
   pushOverlayHistoryIfLibrary();
   $("outline-drawer").classList.remove("open");
   syncSettingsModeAvailability();
   updateSettingsPreview();
   $("settings-sheet").classList.add("open");
+  document.body.classList.add("settings-open");
+  $("btn-settings")?.classList.add("active");
+  $("btn-lib-settings")?.classList.add("active");
   $("backdrop").classList.toggle("reader-scrim", document.body.dataset.view === "reader");
   $("backdrop").classList.add("open");
   syncBodyLock();
@@ -768,7 +780,7 @@ function renderLibrary() {
       ...(mins >= 1 ? [t("readMins", mins)] : [])
     ];
     return `<div class="resume-card" id="resume-card-btn" data-book-id="${escAttr(recent.id)}">
-      ${recent.cover ? `<img class="resume-cover" src="${escAttr(recent.cover)}" alt="" />` : `<div class="resume-cover-placeholder">${esc((recent.title || "P")[0].toUpperCase())}</div>`}
+      ${recent.cover ? `<img class="resume-cover" src="${escAttr(recent.cover)}" alt="" decoding="sync" />` : `<div class="resume-cover-placeholder">${esc((recent.title || "P")[0].toUpperCase())}</div>`}
       <div class="resume-meta">
         <div class="resume-tag">${esc(t("resumeTag"))}</div>
         <div class="resume-title">${esc(recent.title)}</div>
@@ -787,7 +799,7 @@ function renderLibrary() {
     const pct = bookReadPct(b);
     return `<article class="book-card" data-book-id="${escAttr(b.id)}">
       <div class="book-thumb-wrap">
-        ${b.cover ? `<img src="${escAttr(b.cover)}" alt="${escAttr(b.title)}" loading="lazy" />` : `<div class="book-thumb-fallback">${esc(b.title)}</div>`}
+        ${b.cover ? `<img src="${escAttr(b.cover)}" alt="${escAttr(b.title)}" decoding="sync" />` : `<div class="book-thumb-fallback">${esc(b.title)}</div>`}
         ${b.isScanned ? `<span class="book-mode-badge">${esc(t("scannedBadge"))}</span>` : ""}
         ${b.completed ? `<span class="book-pct-badge">${esc(t("badgeRead"))}</span>` : (pct > 0 ? `<span class="book-pct-badge">${pct}%</span>` : "")}
       </div>
@@ -1837,6 +1849,7 @@ function restoreHighlights() {
 
 /* ================= SEARCH (MOBILE KEYBOARD-FRIENDLY) ================= */
 $("btn-search").addEventListener("click", () => {
+  if ($("settings-sheet").classList.contains("open")) closeAllOverlays();
   $("search-bar").classList.toggle("open");
   if ($("search-bar").classList.contains("open")) $("search-input").focus();
   else clearSearchMarks();
@@ -2193,7 +2206,12 @@ $("btn-install-pwa").addEventListener("click", async () => {
       await openBookFromLibrary(resumeId, { silent: true, restoreY: Number.isFinite(savedY) ? savedY : null });
     } else {
       const libY = Number(sessionStorage.getItem("teduh_lib_scroll_y"));
-      if (Number.isFinite(libY) && libY > 0) requestAnimationFrame(() => window.scrollTo(0, libY));
+      if (Number.isFinite(libY) && libY > 0) window.scrollTo(0, libY);
     }
   } catch {}
+  // Wait briefly (<=280ms) for fonts before revealing first paint so text never flashes fallback -> webfont
+  if (document.fonts?.ready) {
+    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 280))]);
+  }
+  requestAnimationFrame(() => document.documentElement.classList.remove("booting"));
 })();

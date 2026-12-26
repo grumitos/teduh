@@ -1,4 +1,5 @@
-const CACHE_NAME = "teduh-v23";
+const CACHE_NAME = "teduh-v24";
+const FONT_CACHE = "teduh-fonts-v1";
 const CORE_ASSETS = [
   "./",
   "./styles.css",
@@ -30,7 +31,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME && k !== FONT_CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
@@ -71,19 +72,23 @@ self.addEventListener("fetch", e => {
     return;
   }
 
+  // Persistent Cache-First for Google Fonts so app updates never wipe fonts or trigger FOUT
+  const isFont = url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com";
+  const targetCache = isFont ? FONT_CACHE : CACHE_NAME;
+
   // Cache-First with background revalidation for heavy static assets (PDF.js vendor, icons, fonts)
   e.respondWith(
     caches.match(e.request).then(cached => {
       const net = fetch(e.request).then(resp => {
         if (resp && resp.status === 200) {
           const copy = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+          caches.open(targetCache).then(c => c.put(e.request, copy));
         }
         return resp;
       }).catch(() => cached || Response.error());
 
       if (cached) {
-        e.waitUntil(net);
+        if (!isFont) e.waitUntil(net);
         return cached;
       }
       return net;
