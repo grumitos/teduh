@@ -29,10 +29,12 @@
 
   /* Optical reading tokens (computed dynamically by contrast engine) */
   --reader-bg: #111318;
+  --reader-bg-rgb: 17, 19, 24;
   --reader-ink: #b2b5bf;
   --reader-heading: #c9ccd6;
   --reader-muted: #868994;
   --reader-weight: 400;
+  --letter-spacing: 0.015em;
   --mark-bg: rgba(170, 199, 255, 0.24);
   --search-bg: rgba(170, 199, 255, 0.30);
   --search-active: rgba(170, 199, 255, 0.56);
@@ -289,6 +291,29 @@ body {
   transition: opacity 0.12s linear;
 }
 
+/* Peripheral block occlusion (Focus Band — eliminates wall-of-text Pattern Glare) */
+#focus-mask {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 320;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--reader-bg-rgb), 0.84) 0%,
+    rgba(var(--reader-bg-rgb), 0.78) 22%,
+    rgba(var(--reader-bg-rgb), 0) 34%,
+    rgba(var(--reader-bg-rgb), 0) 56%,
+    rgba(var(--reader-bg-rgb), 0.78) 68%,
+    rgba(var(--reader-bg-rgb), 0.86) 100%
+  );
+}
+
+body.focus-mode[data-view="reader"] #focus-mask {
+  opacity: 1;
+}
+
 /* ================= VIEW SWITCHING ================= */
 body[data-view="library"] #reader-view { display: none; }
 body[data-view="reader"] #library-view { display: none; }
@@ -482,7 +507,7 @@ body[data-view="library"] { background: var(--md-sys-color-surface); }
   word-wrap: break-word; overflow-wrap: break-word;
   color: var(--reader-ink); user-select: text; -webkit-user-select: text;
 }
-#reader-wrap p { margin: 0 0 var(--para-gap) 0; color: var(--reader-ink); letter-spacing: 0.004em; }
+#reader-wrap p { margin: 0 0 var(--para-gap) 0; color: var(--reader-ink); letter-spacing: var(--letter-spacing); }
 #reader-wrap p.dialogue { margin-bottom: var(--dialogue-gap); }
 #reader-wrap p.dialogue + p:not(.dialogue) { margin-top: calc(var(--para-gap) - var(--dialogue-gap)); }
 #reader-wrap em { font-style: italic; }

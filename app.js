@@ -43,6 +43,12 @@ const I18N = {
     wLight: "Ligero",
     wRegular: "Normal",
     wMedium: "Medio",
+    letterSpacing: "Espaciado entre letras",
+    letterSpacingHint: "Separa ligeramente los caracteres para evitar que el halo de luz se solape entre letras.",
+    optFocusMode: "Modo enfoque (oclusión periférica)",
+    optFocusModeSub: "Atenúa el resto del bloque fuera de las líneas centrales que estás leyendo",
+    focusOn: "Modo enfoque activado",
+    focusOff: "Modo enfoque desactivado",
     nightDimmer: "Atenuador nocturno",
     fontSize: "Tamaño de fuente",
     typography: "Fuente",
@@ -144,6 +150,12 @@ const I18N = {
     wLight: "Tipis",
     wRegular: "Normal",
     wMedium: "Sedang",
+    letterSpacing: "Jarak antar huruf",
+    letterSpacingHint: "Memberi sedikit ruang antar huruf agar pendaran cahaya tidak saling bertumpuk.",
+    optFocusMode: "Mode fokus (oklusi tepi)",
+    optFocusModeSub: "Meredupkan baris di luar area tengah yang sedang kamu baca",
+    focusOn: "Mode fokus aktif",
+    focusOff: "Mode fokus nonaktif",
     nightDimmer: "Peredup malam",
     fontSize: "Ukuran huruf",
     typography: "Huruf",
@@ -245,6 +257,12 @@ const I18N = {
     wLight: "Light",
     wRegular: "Regular",
     wMedium: "Medium",
+    letterSpacing: "Letter spacing",
+    letterSpacingHint: "Slightly widens spacing between characters so ocular halation does not merge.",
+    optFocusMode: "Focus mode (peripheral mask)",
+    optFocusModeSub: "Dims surrounding lines outside the center reading band to prevent pattern glare",
+    focusOn: "Focus mode on",
+    focusOff: "Focus mode off",
     nightDimmer: "Night dimmer",
     fontSize: "Font size",
     typography: "Font",
@@ -445,6 +463,8 @@ const DEFAULT_PREFS = {
   contrast: 68,       // Calibrated non-glaring OLED/LCD text intensity (~7.2:1 default)
   blackLift: 0,       // Optional dark background lift (0..100%)
   strokeWeight: 400,  // 300 | 400 | 500
+  letterSpacing: 15,  // thousandths of em (0..80 -> 0.000em..0.080em)
+  focusMode: false,   // Peripheral reading band occlusion
   dimmer: 100,        // 30..100%
   fontSize: 20,
   fontFamily: "classic",
@@ -584,10 +604,12 @@ function applyOpticalContrast() {
   const bgHex = rgbHex(bgRgb);
 
   root.style.setProperty("--reader-bg", bgHex);
+  root.style.setProperty("--reader-bg-rgb", `${bgRgb[0]}, ${bgRgb[1]}, ${bgRgb[2]}`);
   root.style.setProperty("--reader-ink", rgbHex(inkRgb));
   root.style.setProperty("--reader-heading", rgbHex(headingRgb));
   root.style.setProperty("--reader-muted", rgbHex(mutedRgb));
   root.style.setProperty("--reader-weight", String(prefs.strokeWeight));
+  root.style.setProperty("--letter-spacing", (prefs.letterSpacing / 1000).toFixed(3) + "em");
 
   document.getElementById("meta-theme-color").setAttribute("content", bgHex);
   document.getElementById("val-contrast").textContent = `${ratio.toFixed(1)}:1`;
@@ -611,6 +633,14 @@ function applyPrefs() {
   root.style.setProperty("--text-align", prefs.align);
   root.style.setProperty("--hyphens", prefs.align === "justify" ? "auto" : "none");
   document.body.classList.toggle("hide-progress", !prefs.showProgress);
+  document.body.classList.toggle("focus-mode", !!prefs.focusMode);
+  document.getElementById("btn-focus-quick").classList.toggle("active", !!prefs.focusMode);
+
+  const rLs = document.getElementById("range-ls");
+  rLs.value = prefs.letterSpacing;
+  syncSliderTrack(rLs);
+  document.getElementById("val-ls").textContent = prefs.letterSpacing === 0 ? "0 em" : `+${(prefs.letterSpacing / 1000).toFixed(3)} em`;
+  document.getElementById("chk-focus").checked = !!prefs.focusMode;
 
   const labels = (I18N[prefs.lang] || I18N.es).themeLabels;
   document.getElementById("val-theme").textContent = labels[prefs.theme] || labels.dark;
@@ -1728,6 +1758,14 @@ document.querySelectorAll("#theme-grid .theme-swatch").forEach(btn => {
 
 document.getElementById("range-contrast").addEventListener("input", e => { prefs.contrast = Number(e.target.value); applyPrefs(); savePrefs(); });
 document.getElementById("range-black-lift").addEventListener("input", e => { prefs.blackLift = Number(e.target.value); applyPrefs(); savePrefs(); });
+document.getElementById("range-ls").addEventListener("input", e => { prefs.letterSpacing = Number(e.target.value); applyPrefs(); savePrefs(); });
+document.getElementById("chk-focus").addEventListener("change", e => { prefs.focusMode = e.target.checked; applyPrefs(); savePrefs(); });
+document.getElementById("btn-focus-quick").addEventListener("click", () => {
+  prefs.focusMode = !prefs.focusMode;
+  applyPrefs();
+  savePrefs();
+  showToast(prefs.focusMode ? t("focusOn") : t("focusOff"));
+});
 document.getElementById("range-dimmer").addEventListener("input", e => { prefs.dimmer = Number(e.target.value); applyPrefs(); savePrefs(); });
 document.getElementById("range-size").addEventListener("input", e => { prefs.fontSize = Number(e.target.value); applyPrefs(); savePrefs(); });
 document.getElementById("btn-font-dec").addEventListener("click", () => { prefs.fontSize = Math.max(14, prefs.fontSize - 1); applyPrefs(); savePrefs(); });
