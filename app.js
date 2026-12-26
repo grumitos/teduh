@@ -35,12 +35,12 @@ const I18N = {
     optPagePill: "Mostrar conteo breve al pasar de página", optProgressBar: "Barra de progreso inferior sutil", optWakeLock: "Mantener pantalla encendida",
     selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar",
     noChapters: "No se detectaron capítulos en este PDF.", noBookmarks: "Sin marcadores guardados.",
-    delete: "Eliminar", rename: "Renombrar", markRead: "Marcar como leído", markUnread: "Marcar como no leído", badgeRead: "Leído", readMins: m => `${m} min leídos`, fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
+    delete: "Eliminar", rename: "Renombrar", markRead: "Marcar como leído", markUnread: "Marcar como no leído", badgeRead: "Leído", pctRead: p => `${p}% leído`, readMins: m => `${m} min leídos`, fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
     viewOriginal: "Ver original", adaptDark: "Adaptar a oscuro", modeLiquid: "Líquido", modeOriginal: "Original",
     bookmarkSaved: p => `Marcador guardado (Pág. ${p})`, quoteCopied: "Cita copiada", notesCopied: "Marcadores copiados",
     noNotesToExport: "No hay marcadores ni resaltados", sameParaOnly: "Selecciona texto dentro de un solo párrafo",
     removeHighlightTitle: "Quitar resaltado",
-    previewSample: "Abrió el libro despacio y pasó las páginas con detenimiento. Las letras reposaban serenas sobre el fondo oscuro, sin fatigar la vista.",
+    previewSample: "Abrió el libro despacio y pasó las páginas con detenimiento. Las letras reposaban serenas sobre la página, sin fatigar la vista.",
     backToPage: p => `Volver a pág. ${p}`, jumpedToPage: p => `Página ${p}`,
     parsingPage: (p, t) => `Procesando página ${p} de ${t}...`, preparingCover: "Preparando...",
     importError: "No se pudo abrir este PDF.", deleteConfirm: title => `¿Eliminar «${title}» de este dispositivo?`,
@@ -75,12 +75,12 @@ const I18N = {
     optPagePill: "Tampilkan nomor halaman singkat saat menggulir", optProgressBar: "Garis progres tipis di bawah", optWakeLock: "Biarkan layar tetap menyala",
     selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin",
     noChapters: "Daftar bab tidak ditemukan di PDF ini.", noBookmarks: "Belum ada penanda.",
-    delete: "Hapus", rename: "Ubah nama", markRead: "Tandai sudah dibaca", markUnread: "Tandai belum dibaca", badgeRead: "Selesai", readMins: m => `${m} mnt dibaca`, fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
+    delete: "Hapus", rename: "Ubah nama", markRead: "Tandai sudah dibaca", markUnread: "Tandai belum dibaca", badgeRead: "Selesai", pctRead: p => `${p}% dibaca`, readMins: m => `${m} mnt dibaca`, fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
     viewOriginal: "Lihat asli", adaptDark: "Sesuaikan gelap", modeLiquid: "Teks", modeOriginal: "Asli",
     bookmarkSaved: p => `Penanda disimpan (Hal. ${p})`, quoteCopied: "Kutipan disalin", notesCopied: "Penanda disalin",
     noNotesToExport: "Belum ada penanda atau sorotan", sameParaOnly: "Pilih teks dalam satu paragraf",
     removeHighlightTitle: "Hapus sorotan",
-    previewSample: "Ia membuka buku itu perlahan dan membaca setiap baris dengan tenang. Huruf-hurufnya tampak lembut di latar gelap, nyaman di mata meski dibaca lama.",
+    previewSample: "Ia membuka buku itu perlahan dan membaca setiap baris dengan tenang. Huruf-hurufnya tampak lembut di halaman, nyaman di mata meski dibaca lama.",
     backToPage: p => `Kembali ke hal. ${p}`, jumpedToPage: p => `Halaman ${p}`,
     parsingPage: (p, t) => `Memproses halaman ${p} dari ${t}...`, preparingCover: "Menyiapkan...",
     importError: "PDF ini tidak dapat dibuka.", deleteConfirm: title => `Hapus “${title}” dari perangkat ini?`,
@@ -115,12 +115,12 @@ const I18N = {
     optPagePill: "Show brief page count when scrolling", optProgressBar: "Subtle bottom progress line", optWakeLock: "Keep screen awake",
     selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy",
     noChapters: "No chapters detected in this PDF.", noBookmarks: "No saved bookmarks.",
-    delete: "Delete", rename: "Rename", markRead: "Mark as read", markUnread: "Mark as unread", badgeRead: "Read", readMins: m => `${m} min read`, fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
+    delete: "Delete", rename: "Rename", markRead: "Mark as read", markUnread: "Mark as unread", badgeRead: "Read", pctRead: p => `${p}% read`, readMins: m => `${m} min read`, fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
     viewOriginal: "Show original", adaptDark: "Adapt to dark", modeLiquid: "Liquid", modeOriginal: "Original",
     bookmarkSaved: p => `Bookmark saved (Pg. ${p})`, quoteCopied: "Quote copied", notesCopied: "Bookmarks copied",
     noNotesToExport: "No bookmarks or highlights yet", sameParaOnly: "Select text within one paragraph",
     removeHighlightTitle: "Remove highlight",
-    previewSample: "He opened the book slowly and lingered over the lines. Each word rested calmly on the dark page, easy on the eyes through the quiet evening.",
+    previewSample: "He opened the book slowly and lingered over the lines. Each word rested calmly on the page, easy on the eyes through the quiet evening.",
     backToPage: p => `Back to pg. ${p}`, jumpedToPage: p => `Page ${p}`,
     parsingPage: (p, t) => `Processing page ${p} of ${t}...`, preparingCover: "Preparing...",
     importError: "Could not open this PDF.", deleteConfirm: title => `Delete “${title}” from this device?`,
@@ -231,7 +231,7 @@ const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; retu
 let libraryBooks = [], libraryLoaded = false, activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
 let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
 let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
-let hudOpen = false, hudOpenedAtY = 0, hudAutoHideTimer = null, pillTimer = null, toastTimer = null, undoScrollY = null;
+let hudOpen = false, hudOpenedAtY = 0, hudAutoHideTimer = null, hudHoverOpened = false, hudHoverHideTimer = null, pillTimer = null, toastTimer = null, undoScrollY = null;
 let wakeLockSentinel = null, restTimerId = null, searchHits = [], searchIndex = -1, deferredInstallPrompt = null;
 let autoScrollActive = false, autoScrollPaused = false, autoScrollTouchHold = false, autoScrollSpeed = 1.0, autoScrollRaf = null, lastFrameTs = 0, touchResumeTimer = null;
 
@@ -308,6 +308,33 @@ function scheduleOriginalThemeRefresh() {
   }, 120);
 }
 
+function syncMetaThemeColor() {
+  const opt = THEME_OPTICS[prefs.theme] || THEME_OPTICS.dark;
+  const inReader = document.body.dataset.view === "reader";
+  const bgRgb = lerpRgb(opt.bg, opt.liftMax, (opt.dark && inReader) ? prefs.blackLift / 100 : 0);
+  $("meta-theme-color").setAttribute("content", rgbHex(bgRgb));
+}
+
+function syncSettingsModeAvailability() {
+  const orig = document.body.dataset.view === "reader" && activeViewMode === "original";
+  const ids = ["weight-seg", "range-ls", "range-size", "font-seg", "range-lh", "margin-seg"];
+  ids.forEach(id => {
+    const grp = $(id)?.closest(".setting-group");
+    if (!grp) return;
+    grp.classList.toggle("is-disabled", orig);
+    grp.querySelectorAll("input, button").forEach(el => { el.disabled = orig; });
+  });
+}
+
+function syncInertStates() {
+  $("settings-sheet").inert = !$("settings-sheet").classList.contains("open");
+  $("outline-drawer").inert = !$("outline-drawer").classList.contains("open");
+  $("hud-top").inert = !hudOpen;
+  $("hud-bottom").inert = !hudOpen;
+  $("autoscroll-pill").inert = !$("autoscroll-pill").classList.contains("open");
+  $("selection-bar").inert = !$("selection-bar").classList.contains("show");
+}
+
 function applyPrefs() {
   const root = document.documentElement;
   root.setAttribute("data-theme", prefs.theme);
@@ -333,7 +360,7 @@ function applyPrefs() {
   root.style.setProperty("--pad-x", prefs.margin + "px");
   root.style.setProperty("--text-align", prefs.align);
   root.style.setProperty("--hyphens", prefs.align === "justify" ? "auto" : "none");
-  $("meta-theme-color").setAttribute("content", bgHex);
+  syncMetaThemeColor();
 
   document.body.classList.toggle("hide-progress", !prefs.showProgress);
   document.body.classList.toggle("focus-mode", !!prefs.focusMode);
@@ -420,11 +447,13 @@ function syncBodyLock() {
   const locked = $("outline-drawer").classList.contains("open") || $("settings-sheet").classList.contains("open") || $("modal-overlay").classList.contains("open");
   document.documentElement.classList.toggle("scroll-locked", locked);
   document.body.classList.toggle("scroll-locked", locked);
+  syncInertStates();
 }
 
 function clearSelectionBar() {
   window.getSelection()?.removeAllRanges();
   $("selection-bar").classList.remove("show");
+  syncInertStates();
 }
 
 function pushOverlayHistoryIfLibrary() {
@@ -446,6 +475,7 @@ function updateSettingsPreview() {
         const clone = el.cloneNode(true);
         clone.removeAttribute("id");
         clone.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+        clone.querySelectorAll("button, a, [tabindex]").forEach(n => { n.setAttribute("tabindex", "-1"); n.setAttribute("disabled", ""); });
         frag.appendChild(clone);
         if (++count >= 2) break;
       }
@@ -458,14 +488,14 @@ function updateSettingsPreview() {
 }
 
 function closeModal() {
-  $("modal-overlay").classList.remove("open");
+  $("modal-overlay").classList.remove("open", "lightbox-mode");
   syncBodyLock();
 }
 
 function closeAllOverlays() {
   $("outline-drawer").classList.remove("open");
   $("settings-sheet").classList.remove("open");
-  $("backdrop").classList.remove("open", "sheet-preview");
+  $("backdrop").classList.remove("open", "reader-scrim");
   $("outline-drawer").style.transform = "";
   $("settings-sheet").style.transform = "";
   syncBodyLock();
@@ -483,20 +513,23 @@ function openOutline() {
   $("settings-sheet").classList.remove("open");
   renderDrawerContent();
   $("outline-drawer").classList.add("open");
-  $("backdrop").classList.remove("sheet-preview");
+  $("backdrop").classList.remove("reader-scrim");
   $("backdrop").classList.add("open");
   syncBodyLock();
+  requestAnimationFrame(() => $("drawer-body").querySelector(".toc-item.active")?.scrollIntoView({ block: "center" }));
 }
 
 function openSettings() {
   clearSelectionBar();
   pushOverlayHistoryIfLibrary();
   $("outline-drawer").classList.remove("open");
+  syncSettingsModeAvailability();
   updateSettingsPreview();
   $("settings-sheet").classList.add("open");
-  $("backdrop").classList.toggle("sheet-preview", document.body.dataset.view === "reader");
+  $("backdrop").classList.toggle("reader-scrim", document.body.dataset.view === "reader");
   $("backdrop").classList.add("open");
   syncBodyLock();
+  requestAnimationFrame(() => $("theme-grid").querySelector(".theme-swatch.active")?.scrollIntoView({ inline: "nearest", block: "nearest" }));
 }
 
 function toggleSettings() {
@@ -508,6 +541,16 @@ $("backdrop").addEventListener("click", closeAllOverlays);
 $("backdrop").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") closeAllOverlays(); });
 $("backdrop").addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 $("btn-close-settings").addEventListener("click", closeAllOverlays);
+
+// Allow desktop mouse wheel to scroll horizontal theme swatch rail smoothly
+$("theme-grid").addEventListener("wheel", e => {
+  const rail = $("theme-grid");
+  if (rail.scrollWidth <= rail.clientWidth) return;
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault();
+    rail.scrollLeft += e.deltaY;
+  }
+}, { passive: false });
 
 // Strict touch boundary lock for modal overlay (iOS Safari + Android Chrome)
 (function bindModalScrollLock() {
@@ -533,7 +576,7 @@ $("btn-close-settings").addEventListener("click", closeAllOverlays);
   let startX = 0, startY = 0, lastY = 0, startT = 0, dy = 0, tracking = false, dragging = false, onHandle = false, startedAtTop = false;
 
   sheet.addEventListener("touchstart", e => {
-    if (!sheet.classList.contains("open") || e.touches.length !== 1) return;
+    if (!sheet.classList.contains("open") || e.touches.length !== 1 || window.matchMedia("(min-width: 920px)").matches) return;
     if (e.target.closest("input[type='range'], button, a, label")) return;
     onHandle = !!e.target.closest("#sheet-drag-zone");
     startedAtTop = scrollBox.scrollTop <= 0;
@@ -719,7 +762,11 @@ function renderLibrary() {
   $("resume-container").innerHTML = recent ? (() => {
     const pct = bookReadPct(recent);
     const mins = Math.floor((recent.readSeconds || 0) / 60);
-    const subParts = [t("pageOf", recent.currentPage || 1, recent.totalPages), `${pct}%`, ...(mins >= 1 ? [t("readMins", mins)] : [])];
+    const subParts = [
+      t("pageOf", recent.currentPage || 1, recent.totalPages),
+      ...(pct > 0 ? [t("pctRead", pct)] : []),
+      ...(mins >= 1 ? [t("readMins", mins)] : [])
+    ];
     return `<div class="resume-card" id="resume-card-btn" data-book-id="${escAttr(recent.id)}">
       ${recent.cover ? `<img class="resume-cover" src="${escAttr(recent.cover)}" alt="" />` : `<div class="resume-cover-placeholder">${esc((recent.title || "P")[0].toUpperCase())}</div>`}
       <div class="resume-meta">
@@ -763,11 +810,12 @@ $("resume-container").addEventListener("click", e => {
 let cardLongPressTimer = null, cardLongPressed = false, lpX = 0, lpY = 0;
 $("books-grid").addEventListener("pointerdown", e => {
   cardLongPressed = false;
+  if (e.pointerType === "mouse") return;
   const card = e.target.closest(".book-card");
   if (!card || e.target.closest(".book-menu-btn")) return;
   lpX = e.clientX; lpY = e.clientY;
   clearTimeout(cardLongPressTimer);
-  cardLongPressTimer = setTimeout(() => { cardLongPressed = true; openBookMenuModal(card.dataset.bookId); }, 480);
+  cardLongPressTimer = setTimeout(() => { cardLongPressed = true; openBookMenuModal(card.dataset.bookId); setTimeout(() => { cardLongPressed = false; }, 350); }, 480);
 });
 $("books-grid").addEventListener("pointermove", e => {
   if (cardLongPressTimer && (Math.abs(e.clientX - lpX) > 8 || Math.abs(e.clientY - lpY) > 8)) clearTimeout(cardLongPressTimer);
@@ -785,10 +833,11 @@ $("books-grid").addEventListener("click", e => {
   if (card) openBookFromLibrary(card.dataset.bookId);
 });
 
-function showDialog(html, onReady) {
+function showDialog(html, onReady, opts = {}) {
   pushOverlayHistoryIfLibrary();
   const overlay = $("modal-overlay"), card = $("modal-card");
   const alreadyOpen = overlay.classList.contains("open");
+  overlay.classList.toggle("lightbox-mode", !!opts.lightbox);
   card.innerHTML = html;
   if (alreadyOpen) {
     card.classList.remove("swap");
@@ -1142,8 +1191,26 @@ function stopReadingSessionClock() {
   clearInterval(readTickId); readTickId = null;
 }
 
+/* ================= SESSION STATE PERSISTENCE ACROSS RELOADS / SW UPDATES ================= */
+function saveSessionState() {
+  try {
+    if (document.body.dataset.view === "reader" && activeRecord) {
+      sessionStorage.setItem("teduh_active_book", activeRecord.id);
+      sessionStorage.setItem("teduh_scroll_y", String(Math.round(window.scrollY)));
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      Object.assign(activeRecord, { scrollRatio: Math.min(1, Math.max(0, window.scrollY / docH)), currentPage, lastReadAt: Date.now() });
+      dbPutBook(activeRecord).catch(() => {});
+    } else {
+      sessionStorage.removeItem("teduh_active_book");
+      sessionStorage.setItem("teduh_lib_scroll_y", String(Math.round(window.scrollY)));
+    }
+  } catch {}
+}
+window.addEventListener("pagehide", saveSessionState);
+
 /* ================= READER VIEW & DUAL MODE ================= */
-async function openBookFromLibrary(bookId) {
+async function openBookFromLibrary(bookId, opts = {}) {
+  const { silent = false, restoreY = null } = opts;
   const rec = await dbGetBook(bookId);
   if (!rec) return;
   const alreadyInReader = document.body.dataset.view === "reader";
@@ -1157,9 +1224,11 @@ async function openBookFromLibrary(bookId) {
   if (!Array.isArray(activeRecord.readPages)) activeRecord.readPages = [];
   activeRecord.lastReadAt = Date.now();
   await dbPutBook(activeRecord);
+  try { sessionStorage.setItem("teduh_active_book", bookId); } catch {}
 
   document.body.setAttribute("data-view", "reader");
-  if (!alreadyInReader) history.pushState({ view: "reader", id: bookId }, "");
+  syncMetaThemeColor();
+  if (!alreadyInReader && !silent) history.pushState({ view: "reader", id: bookId }, "");
   else history.replaceState({ view: "reader", id: bookId }, "");
 
   activeViewMode = (rec.viewMode === "original" && rec.hasBlob) ? "original" : "liquid";
@@ -1169,10 +1238,11 @@ async function openBookFromLibrary(bookId) {
   $("page-scrubber").max = rec.totalPages;
   $("scrub-total").textContent = rec.totalPages;
   updateModeChip();
-  await mountActiveReadingMode();
-  animateViewEnter(activeViewMode === "original" ? $("original-wrap") : $("reader-wrap"));
+  await mountActiveReadingMode(null, restoreY);
+  syncSettingsModeAvailability();
+  if (!silent) animateViewEnter(activeViewMode === "original" ? $("original-wrap") : $("reader-wrap"));
   startReadingSessionClock();
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (document.body.dataset.view === "reader") peekHudOnOpen(); }));
+  if (!silent) requestAnimationFrame(() => requestAnimationFrame(() => { if (document.body.dataset.view === "reader") peekHudOnOpen(); }));
 }
 
 async function closeReaderToLibrary(fromPopState = false) {
@@ -1184,7 +1254,10 @@ async function closeReaderToLibrary(fromPopState = false) {
   closeModal();
   if (isFullscreen()) await exitFullscreen();
   await cleanupOriginalPdf();
+  try { sessionStorage.removeItem("teduh_active_book"); sessionStorage.removeItem("teduh_scroll_y"); } catch {}
   document.body.setAttribute("data-view", "library");
+  syncMetaThemeColor();
+  syncSettingsModeAvailability();
   document.title = "Teduh";
   window.scrollTo(0, 0);
   activeRecord = null;
@@ -1268,7 +1341,7 @@ async function cleanupOriginalPdf() {
   $("original-wrap").innerHTML = "";
 }
 
-async function mountActiveReadingMode(forcePage = null) {
+async function mountActiveReadingMode(forcePage = null, restoreY = null) {
   const token = ++mountToken;
   await cleanupOriginalPdf();
   if (token !== mountToken || !activeRecord) return;
@@ -1278,11 +1351,12 @@ async function mountActiveReadingMode(forcePage = null) {
   $("original-wrap").classList.toggle("hidden", !isOrig);
   $("btn-search").classList.toggle("hidden", isOrig);
   updateModeChip();
-  if (isOrig) await renderOriginalDarkStream(forcePage, token);
-  else renderLiquidContent(forcePage);
+  syncSettingsModeAvailability();
+  if (isOrig) await renderOriginalDarkStream(forcePage, token, restoreY);
+  else renderLiquidContent(forcePage, restoreY);
 }
 
-function renderLiquidContent(forcePage = null) {
+function renderLiquidContent(forcePage = null, restoreY = null) {
   const book = activeRecord.bookData;
   const frag = document.createDocumentFragment();
   const seen = new Set();
@@ -1343,14 +1417,15 @@ function renderLiquidContent(forcePage = null) {
   indexPageAnchors($("reader-wrap"));
 
   requestAnimationFrame(() => {
-    if (forcePage) jumpToPage(forcePage, false);
+    if (restoreY !== null && Number.isFinite(restoreY)) window.scrollTo(0, restoreY);
+    else if (forcePage) jumpToPage(forcePage, false);
     else if (activeRecord.scrollRatio > 0) window.scrollTo(0, Math.round(activeRecord.scrollRatio * Math.max(1, document.documentElement.scrollHeight - window.innerHeight)));
     else window.scrollTo(0, 0);
     updateReadingTelemetry(false);
   });
 }
 
-async function renderOriginalDarkStream(forcePage = null, token = mountToken) {
+async function renderOriginalDarkStream(forcePage = null, token = mountToken, restoreY = null) {
   let pdfDoc = null;
   try {
     const blob = await dbGetBlob(activeRecord.id);
@@ -1411,7 +1486,8 @@ async function renderOriginalDarkStream(forcePage = null, token = mountToken) {
 
     requestAnimationFrame(() => {
       if (token !== mountToken) return;
-      if (forcePage) jumpToPage(forcePage, false);
+      if (restoreY !== null && Number.isFinite(restoreY)) window.scrollTo(0, restoreY);
+      else if (forcePage) jumpToPage(forcePage, false);
       else if (activeRecord.currentPage > 1) jumpToPage(activeRecord.currentPage, false);
       else window.scrollTo(0, 0);
       updateReadingTelemetry(false);
@@ -1495,6 +1571,7 @@ function updateReadingTelemetry(fromScroll) {
   $("page-scrubber").value = page;
   syncSlider($("page-scrubber"));
   $("scrub-cur").textContent = t("pageShort", page);
+  $("btn-bookmark").classList.toggle("active", !!(activeRecord.bookmarks || []).some(bm => bm.page === page));
 
   const words = activeRecord.totalWords || 0;
   $("reading-stats").innerHTML = (words > 200 && activeViewMode === "liquid")
@@ -1524,13 +1601,15 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 
-/* ================= HUD, DISCOVERABLE PEEK, TAP TOGGLE & JUMP UNDO ================= */
-function cancelHudAutoHide() { clearTimeout(hudAutoHideTimer); hudAutoHideTimer = null; }
+/* ================= HUD, DISCOVERABLE PEEK, DESKTOP EDGE-HOVER & TAP TOGGLE ================= */
+function cancelHudAutoHide() { clearTimeout(hudAutoHideTimer); hudAutoHideTimer = null; clearTimeout(hudHoverHideTimer); hudHoverHideTimer = null; }
 
-function setHudOpen(open) {
+function setHudOpen(open, fromHover = false) {
   cancelHudAutoHide();
   hudOpen = open;
+  hudHoverOpened = open && fromHover;
   document.body.classList.toggle("hud-open", open);
+  syncInertStates();
   if (open) { hudOpenedAtY = window.scrollY; updateReadingTelemetry(false); }
   else closeSearch();
 }
@@ -1543,21 +1622,45 @@ function peekHudOnOpen(ms = 2400) {
   }, ms);
 }
 
-[$("hud-top"), $("hud-bottom")].forEach(el => el.addEventListener("pointerdown", cancelHudAutoHide, { passive: true }));
+[$("hud-top"), $("hud-bottom")].forEach(el => {
+  el.addEventListener("pointerdown", () => { cancelHudAutoHide(); hudHoverOpened = false; }, { passive: true });
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") clearTimeout(hudHoverHideTimer); });
+});
 
-[$("reader-wrap"), $("original-wrap")].forEach(box => {
+// Desktop-only subtle edge hover (top/bottom 44px) reveals HUD and glides away when cursor returns to reading area
+window.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" || document.body.dataset.view !== "reader" || document.body.classList.contains("scroll-locked")) return;
+  if ($("search-bar").classList.contains("open")) return;
+  const nearEdge = e.clientY <= 44 || e.clientY >= window.innerHeight - 44;
+  const overHud = !!(e.target instanceof Element && e.target.closest("#hud-top, #hud-bottom"));
+  if (nearEdge && !hudOpen) {
+    setHudOpen(true, true);
+  } else if (hudOpen && hudHoverOpened) {
+    if (nearEdge || overHud) {
+      clearTimeout(hudHoverHideTimer); hudHoverHideTimer = null;
+    } else if (!hudHoverHideTimer) {
+      hudHoverHideTimer = setTimeout(() => {
+        hudHoverHideTimer = null;
+        if (hudOpen && hudHoverOpened && !document.body.classList.contains("scroll-locked") && !$("search-bar").classList.contains("open")) setHudOpen(false);
+      }, 650);
+    }
+  }
+}, { passive: true });
+
+// Click anywhere on reader surface (including wide desktop margins) toggles HUD
+{
   let sx = 0, sy = 0, st = 0, hadSel = false;
-  box.addEventListener("pointerdown", e => {
+  $("reader-view").addEventListener("pointerdown", e => {
     sx = e.clientX; sy = e.clientY; st = Date.now();
     hadSel = !!window.getSelection()?.toString().trim();
   });
-  box.addEventListener("click", e => {
-    if (e.target.closest("button, a, img, .fn-ref, mark.user-hl")) return;
+  $("reader-view").addEventListener("click", e => {
+    if (e.target.closest("#hud-top, #hud-bottom, #search-bar, #autoscroll-pill, #selection-bar, button, a, img, .fn-ref, mark.user-hl")) return;
     if (hadSel || window.getSelection()?.toString().trim()) return;
     if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12 || Date.now() - st > 450) return;
     setHudOpen(!hudOpen);
   });
-});
+}
 
 function offerUndoJump(prevY, prevPage, label) {
   undoScrollY = prevY;
@@ -1660,6 +1763,7 @@ async function addBookmark(customSnippet) {
   activeRecord.bookmarks = activeRecord.bookmarks || [];
   activeRecord.bookmarks.unshift({ page: currentPage, chapter: currentChapterTitle, scrollRatio: ratio, snippet: snippet || t("pageShort", currentPage) });
   await dbPutBook(activeRecord);
+  $("btn-bookmark").classList.add("active");
   showToast(t("bookmarkSaved", currentPage));
 }
 $("btn-bookmark").addEventListener("click", () => addBookmark());
@@ -1672,6 +1776,7 @@ document.addEventListener("selectionchange", () => {
     const ok = document.body.dataset.view === "reader" && !document.body.classList.contains("scroll-locked") &&
       (sel?.toString().trim().length || 0) >= 3 && $("reader-wrap").contains(sel.anchorNode);
     $("selection-bar").classList.toggle("show", ok);
+    syncInertStates();
   }, 150);
 });
 
@@ -1890,6 +1995,7 @@ function startAutoScroll() {
   $("autoscroll-pill").classList.add("open");
   $("btn-autoscroll").classList.add("active");
   document.body.classList.add("autoscroll-open");
+  syncInertStates();
   setHudOpen(false);
   lastFrameTs = performance.now();
 
@@ -1925,7 +2031,17 @@ function stopAutoScroll() {
   $("autoscroll-pill").classList.remove("open");
   $("btn-autoscroll").classList.remove("active");
   document.body.classList.remove("autoscroll-open");
+  syncInertStates();
   if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+}
+
+function holdAutoScrollTemporarily() {
+  if (!autoScrollActive) return;
+  clearTimeout(touchResumeTimer);
+  autoScrollTouchHold = true;
+  clearAutoScrollTransform();
+  autoScrollNeedsSync = true;
+  touchResumeTimer = setTimeout(() => { autoScrollTouchHold = false; autoScrollNeedsSync = true; }, 650);
 }
 
 window.addEventListener("touchstart", () => {
@@ -1938,6 +2054,10 @@ const releaseAutoScrollHold = e => {
 };
 window.addEventListener("touchend", releaseAutoScrollHold, { passive: true });
 window.addEventListener("touchcancel", releaseAutoScrollHold, { passive: true });
+window.addEventListener("wheel", holdAutoScrollTemporarily, { passive: true });
+window.addEventListener("keydown", e => {
+  if (autoScrollActive && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Space", " ", "Home", "End"].includes(e.key)) holdAutoScrollTemporarily();
+});
 
 $("btn-autoscroll").addEventListener("click", () => autoScrollActive ? stopAutoScroll() : startAutoScroll());
 $("as-stop").addEventListener("click", stopAutoScroll);
@@ -1995,26 +2115,29 @@ $("reader-wrap").addEventListener("click", e => {
     let inv = isDark;
     showDialog(`
       <img id="modal-zoom-img" src="${escAttr(img.src)}" alt="${escAttr(img.alt)}" style="${isDiagram ? (isDark ? "filter:var(--diagram-filter);background:#000;" : "background:var(--reader-bg);") : ""}" />
-      <p>${esc(img.alt)}</p>
-      <div class="dialog-actions">
-        ${isDiagram && isDark ? `<button class="m3-text-btn" id="modal-toggle-inv">${esc(t("viewOriginal"))}</button>` : ""}
-        <button class="m3-text-btn" id="modal-close-btn">${esc(t("close"))}</button>
-      </div>
+      ${isDiagram && img.alt ? `<p class="lightbox-caption">${esc(img.alt)}</p>` : ""}
+      ${isDiagram && isDark ? `<button class="lightbox-pill" id="modal-toggle-inv">${esc(t("viewOriginal"))}</button>` : ""}
     `, () => {
-      $("modal-close-btn").onclick = closeModal;
+      $("modal-zoom-img").onclick = closeModal;
       if ($("modal-toggle-inv")) {
-        $("modal-toggle-inv").onclick = () => {
+        $("modal-toggle-inv").onclick = ev => {
+          ev.stopPropagation();
           inv = !inv;
           $("modal-zoom-img").style.filter = inv ? "var(--diagram-filter)" : "none";
           $("modal-zoom-img").style.background = inv ? "#000" : "#fff";
           $("modal-toggle-inv").textContent = inv ? t("viewOriginal") : t("adaptDark");
         };
       }
-    });
+    }, { lightbox: true });
   }
 });
 
-$("modal-overlay").addEventListener("click", e => { if (e.target === $("modal-overlay")) closeModal(); });
+let modalDownOnBackdrop = false;
+$("modal-overlay").addEventListener("pointerdown", e => { modalDownOnBackdrop = (e.target === $("modal-overlay")); });
+$("modal-overlay").addEventListener("click", e => {
+  if (e.target === $("modal-overlay") && modalDownOnBackdrop) closeModal();
+  modalDownOnBackdrop = false;
+});
 
 /* ================= CALM DARK-SAFE M3 SNACKBAR ================= */
 function showToast(msg, actionLabel, onAction) {
@@ -2034,7 +2157,7 @@ function showToast(msg, actionLabel, onAction) {
 if ("serviceWorker" in navigator) {
   let swReg = null, hadController = !!navigator.serviceWorker.controller, swReloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hadController && !swReloading) { swReloading = true; location.reload(); }
+    if (hadController && !swReloading) { swReloading = true; saveSessionState(); location.reload(); }
     hadController = true;
   });
   window.addEventListener("load", () => {
@@ -2058,8 +2181,19 @@ $("btn-install-pwa").addEventListener("click", async () => {
 (async function boot() {
   applyPrefs();
   applyLanguage();
+  syncInertStates();
   syncWakeLock();
   syncRestTimer();
   await seedStarterBookIfFirstRun();
   await refreshLibrary();
+  try {
+    const resumeId = sessionStorage.getItem("teduh_active_book");
+    if (resumeId && libraryBooks.some(b => b.id === resumeId)) {
+      const savedY = Number(sessionStorage.getItem("teduh_scroll_y"));
+      await openBookFromLibrary(resumeId, { silent: true, restoreY: Number.isFinite(savedY) ? savedY : null });
+    } else {
+      const libY = Number(sessionStorage.getItem("teduh_lib_scroll_y"));
+      if (Number.isFinite(libY) && libY > 0) requestAnimationFrame(() => window.scrollTo(0, libY));
+    }
+  } catch {}
 })();
