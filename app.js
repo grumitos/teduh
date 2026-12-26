@@ -211,7 +211,7 @@ const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; retu
 let libraryBooks = [], activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
 let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
 let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
-let hudOpen = false, hudOpenedAtY = 0, pillTimer = null, toastTimer = null, undoScrollY = null;
+let hudOpen = false, hudOpenedAtY = 0, hudAutoHideTimer = null, pillTimer = null, toastTimer = null, undoScrollY = null;
 let wakeLockSentinel = null, restTimerId = null, searchHits = [], searchIndex = -1, deferredInstallPrompt = null;
 let autoScrollActive = false, autoScrollPaused = false, autoScrollTouchHold = false, autoScrollSpeed = 1.0, autoScrollRaf = null, lastFrameTs = 0, touchResumeTimer = null;
 
@@ -1095,6 +1095,7 @@ async function openBookFromLibrary(bookId) {
   updateModeChip();
   await mountActiveReadingMode();
   startReadingSessionClock();
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (document.body.dataset.view === "reader") peekHudOnOpen(); }));
 }
 
 async function closeReaderToLibrary(fromPopState = false) {
@@ -1422,19 +1423,33 @@ window.addEventListener("scroll", () => {
   requestAnimationFrame(() => {
     scrollRaf = false;
     updateReadingTelemetry(true);
-    if (!isReflowing && !document.body.classList.contains("scroll-locked") && hudOpen && !$("search-bar").classList.contains("open") && Math.abs(window.scrollY - hudOpenedAtY) > 120) {
-      setHudOpen(false);
+    if (!isReflowing && !document.body.classList.contains("scroll-locked") && hudOpen && !$("search-bar").classList.contains("open")) {
+      const thresh = hudAutoHideTimer ? 36 : 120;
+      if (Math.abs(window.scrollY - hudOpenedAtY) > thresh) setHudOpen(false);
     }
   });
 }, { passive: true });
 
-/* ================= HUD, TAP TOGGLE & JUMP UNDO ================= */
+/* ================= HUD, DISCOVERABLE PEEK, TAP TOGGLE & JUMP UNDO ================= */
+function cancelHudAutoHide() { clearTimeout(hudAutoHideTimer); hudAutoHideTimer = null; }
+
 function setHudOpen(open) {
+  cancelHudAutoHide();
   hudOpen = open;
   document.body.classList.toggle("hud-open", open);
   if (open) { hudOpenedAtY = window.scrollY; updateReadingTelemetry(false); }
   else closeSearch();
 }
+
+function peekHudOnOpen(ms = 2400) {
+  setHudOpen(true);
+  hudAutoHideTimer = setTimeout(() => {
+    hudAutoHideTimer = null;
+    if (hudOpen && !document.body.classList.contains("scroll-locked") && !$("search-bar").classList.contains("open")) setHudOpen(false);
+  }, ms);
+}
+
+[$("hud-top"), $("hud-bottom")].forEach(el => el.addEventListener("pointerdown", cancelHudAutoHide, { passive: true }));
 
 [$("reader-wrap"), $("original-wrap")].forEach(box => {
   let sx = 0, sy = 0, st = 0, hadSel = false;
