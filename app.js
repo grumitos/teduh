@@ -717,11 +717,12 @@ function openBookMenuModal(bookId) {
     <h4>${esc(rec.title)}</h4>
     <p class="modal-sub">${esc(metaLine)}</p>
     <div class="dialog-list">
-      <button id="bm-act-read">${esc(t(rec.completed ? "markUnread" : "markRead"))}</button>
-      <button id="bm-act-rename">${esc(t("rename"))}</button>
-      <button id="bm-act-meta">${esc(t("fetchMeta"))}</button>
-      <button id="bm-act-export">${esc(t("exportNotes"))}</button>
-      <button class="danger" id="bm-act-delete">${esc(t("delete"))}</button>
+      <button id="bm-act-read"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span>${esc(t(rec.completed ? "markUnread" : "markRead"))}</span></button>
+      <button id="bm-act-rename"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${esc(t("rename"))}</span></button>
+      <button id="bm-act-meta"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>${esc(t("fetchMeta"))}</span></button>
+      <button id="bm-act-export"><svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v16l-7-4.5L5 21V5a1 1 0 0 1 1-1z"/></svg><span>${esc(t("exportNotes"))}</span></button>
+      <div class="dialog-divider" aria-hidden="true"></div>
+      <button class="danger" id="bm-act-delete"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>${esc(t("delete"))}</span></button>
     </div>
     <div class="dialog-actions"><button class="m3-text-btn" id="bm-act-close">${esc(t("cancel"))}</button></div>
   `, () => {
