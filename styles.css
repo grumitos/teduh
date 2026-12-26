@@ -761,8 +761,7 @@ body.hud-open:has(#search-bar.open) #selection-bar { top: calc(var(--sat) + 124p
   .sheet-drag-zone { cursor: default; padding: 0; height: 60px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
   .sheet-head-row { height: 100%; min-height: 0; padding: 0 8px 0 20px; }
   .sheet-title { font-size: 16px; }
-  .sheet-handle { display: none; }
-  body[data-view="reader"] #settings-preview { display: none; }
+  .sheet-handle, #settings-preview { display: none; }
   body[data-view="reader"] .backdrop.reader-scrim { background: transparent; }
   #hud-top, #hud-bottom, #search-bar { transition: transform 0.22s var(--md-ease), opacity 0.18s ease, right 0.25s var(--md-ease); }
   body.settings-open #hud-top, body.settings-open #hud-bottom, body.settings-open #search-bar { right: 368px; }
