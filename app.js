@@ -756,6 +756,97 @@ $("theme-grid").addEventListener("wheel", e => {
   drawer.addEventListener("touchcancel", endDrag);
 })();
 
+// Axis-intent guard for Settings sliders on touch: vertical swipes & scroll-stop taps never nudge sliders
+(function bindSafeSheetSliders() {
+  const scroller = $("sheet-scroll");
+  let lastScrollTs = 0;
+  scroller.addEventListener("scroll", () => { lastScrollTs = Date.now(); }, { passive: true });
+
+  const valueFromClientX = (slider, clientX) => {
+    const r = slider.getBoundingClientRect();
+    if (r.width <= 0) return +slider.value;
+    const min = +slider.min || 0, max = +slider.max || 100, step = +slider.step || 1;
+    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const snapped = Math.round(((min + ratio * (max - min)) - min) / step) * step + min;
+    return Math.min(max, Math.max(min, Number(snapped.toFixed(6))));
+  };
+
+  scroller.querySelectorAll('input[type="range"].m3-slider').forEach(slider => {
+    let active = false, mode = "idle", startX = 0, startY = 0, startTop = 0, origVal = "", wasScrolling = false, blockedUntil = 0;
+
+    slider.addEventListener("input", e => {
+      if ((active && mode !== "drag") || Date.now() < blockedUntil) {
+        slider.value = origVal;
+        syncSlider(slider);
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    slider.addEventListener("touchstart", e => {
+      if (slider.disabled || e.touches.length !== 1) return;
+      const t0 = e.touches[0];
+      active = true; mode = "pending";
+      startX = t0.clientX; startY = t0.clientY;
+      startTop = scroller.scrollTop;
+      origVal = slider.value;
+      wasScrolling = (Date.now() - lastScrollTs) < 160;
+    }, { passive: true });
+
+    slider.addEventListener("touchmove", e => {
+      if (!active || e.touches.length !== 1) return;
+      const t0 = e.touches[0];
+      const dx = Math.abs(t0.clientX - startX), dy = Math.abs(t0.clientY - startY);
+      const scrolled = Math.abs(scroller.scrollTop - startTop);
+
+      if (mode === "pending") {
+        if (scrolled > 2 || (dy > 7 && dy > dx * 1.15)) {
+          mode = "scroll";
+          blockedUntil = Date.now() + 120;
+          if (slider.value !== origVal) { slider.value = origVal; syncSlider(slider); }
+          return;
+        }
+        if (dx > 8 && dx > dy * 1.25) mode = "drag";
+        else return;
+      }
+
+      if (mode === "drag") {
+        if (e.cancelable) e.preventDefault();
+        const nextVal = String(valueFromClientX(slider, t0.clientX));
+        if (slider.value !== nextVal) {
+          slider.value = nextVal;
+          slider.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    }, { passive: false });
+
+    const finish = (e, isCancel) => {
+      if (!active) return;
+      const wasMode = mode;
+      const endT = e.changedTouches?.[0];
+      const endX = endT ? endT.clientX : startX;
+      const endY = endT ? endT.clientY : startY;
+      const moved = Math.hypot(endX - startX, endY - startY);
+      const scrolled = Math.abs(scroller.scrollTop - startTop);
+
+      if (wasMode === "pending" && !isCancel && !wasScrolling && moved <= 6 && scrolled <= 2) {
+        mode = "drag";
+        const nextVal = String(valueFromClientX(slider, endX));
+        if (slider.value !== nextVal) {
+          slider.value = nextVal;
+          slider.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      } else if (wasMode !== "drag") {
+        blockedUntil = Date.now() + 120;
+        if (slider.value !== origVal) { slider.value = origVal; syncSlider(slider); }
+      }
+      active = false; mode = "idle";
+    };
+
+    slider.addEventListener("touchend", e => finish(e, false), { passive: true });
+    slider.addEventListener("touchcancel", e => finish(e, true), { passive: true });
+  });
+})();
+
 /* ================= LIBRARY ================= */
 async function seedStarterBookIfFirstRun() {
   try {

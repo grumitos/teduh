@@ -478,6 +478,7 @@ input[type="range"].m3-slider {
   -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 9999px; outline: none; touch-action: none;
   background: linear-gradient(to right, var(--md-sys-color-primary) 0%, var(--md-sys-color-primary) var(--slider-pct, 50%), var(--md-sys-color-surface-container-highest) var(--slider-pct, 50%), var(--md-sys-color-surface-container-highest) 100%);
 }
+#sheet-scroll input[type="range"].m3-slider { touch-action: pan-y; }
 input[type="range"].m3-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--md-sys-color-primary); cursor: pointer; box-shadow: var(--md-elev-1); }
 input[type="range"].m3-slider::-moz-range-thumb { width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--md-sys-color-primary); cursor: pointer; box-shadow: var(--md-elev-1); }
 
@@ -559,7 +560,7 @@ body.focus-mode .sheet-preview::after { opacity: 0; }
 }
 body.focus-mode .sheet-preview-focus { opacity: 1; }
 
-.sheet-scroll { padding: 12px 16px 24px; }
+.sheet-scroll { padding: 12px 20px 24px; }
 
 @media (max-height: 520px) {
   #settings-sheet { max-height: 92dvh; }
@@ -577,7 +578,7 @@ body.focus-mode .sheet-preview-focus { opacity: 1; }
 .setting-hint { font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: -4px 0 10px; line-height: 1.4; min-height: 2.8em; }
 
 .theme-rail {
-  display: flex; gap: 6px; overflow-x: auto; margin-inline: -16px; padding: 2px 16px 6px;
+  display: flex; gap: 6px; overflow-x: auto; margin-inline: -20px; padding: 2px 20px 6px;
   scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain;
   mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
