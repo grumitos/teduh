@@ -223,16 +223,20 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-size: 16px; transition: background-color 0.2s ease; }
+html { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-size: 16px; }
 html:has(body[data-view="reader"]) { background: var(--reader-bg); }
-html.booting, html.booting body { transition: none !important; }
+html.booting, html.booting body, html.theme-instant, html.theme-instant *, html.theme-instant *::before, html.theme-instant *::after { transition: none !important; }
+html.theme-transitioning, html.theme-transitioning *, html.theme-transitioning *::before, html.theme-transitioning *::after {
+  transition: background-color 0.22s var(--md-ease), color 0.22s var(--md-ease), border-color 0.22s var(--md-ease), fill 0.22s var(--md-ease), stroke 0.22s var(--md-ease) !important;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; animation-timing-function: var(--md-ease); }
 html.booting #library-view, html.booting #reader-view { opacity: 0; }
 #library-view, #reader-view { transition: opacity 0.16s ease; }
 body {
   margin: 0; background: var(--reader-bg); color: var(--md-sys-color-on-surface);
   font-family: "Roboto", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
-  min-height: 100dvh; transition: background-color 0.2s ease, color 0.2s ease;
+  min-height: 100dvh;
 }
 body[data-view="library"] { background: var(--md-sys-color-surface); }
 body[data-view="reader"] { overscroll-behavior-y: none; }

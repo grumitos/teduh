@@ -2003,8 +2003,31 @@ $("btn-search-prev").addEventListener("click", () => focusSearchHit(searchIndex 
 $("btn-settings").addEventListener("click", toggleSettings);
 $("btn-lib-settings").addEventListener("click", toggleSettings);
 
+let themeTransTimer = null, themeVtSeq = 0;
+function runThemeTransition(mutateFn) {
+  const root = document.documentElement;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { mutateFn(); return; }
+  if (typeof document.startViewTransition === "function") {
+    const seq = ++themeVtSeq;
+    root.classList.add("theme-instant");
+    try {
+      const vt = document.startViewTransition(() => { mutateFn(); });
+      vt.ready.catch(() => {}).finally(() => { if (seq === themeVtSeq) root.classList.remove("theme-instant"); });
+      vt.finished.catch(() => {});
+    } catch {
+      if (seq === themeVtSeq) root.classList.remove("theme-instant");
+      mutateFn();
+    }
+    return;
+  }
+  root.classList.add("theme-transitioning");
+  mutateFn();
+  clearTimeout(themeTransTimer);
+  themeTransTimer = setTimeout(() => root.classList.remove("theme-transitioning"), 240);
+}
+
 $("btn-reset-prefs").addEventListener("click", () => {
-  preserveReadingAnchor(() => {
+  const doReset = () => preserveReadingAnchor(() => {
     const keepLang = prefs.lang, keepManual = !!prefs.langManual;
     prefs = { ...DEFAULT_PREFS, lang: keepLang, langManual: keepManual };
     applyPrefs();
@@ -2012,6 +2035,8 @@ $("btn-reset-prefs").addEventListener("click", () => {
     syncRestTimer();
     savePrefs();
   });
+  if (prefs.theme !== DEFAULT_PREFS.theme) runThemeTransition(doReset);
+  else doReset();
 });
 
 const updatePref = (key, val, reflow = false) => {
@@ -2024,7 +2049,9 @@ const updatePref = (key, val, reflow = false) => {
     else if (key === "rest20") syncRestTimer();
     savePrefs();
   };
-  if (reflow) preserveReadingAnchor(fn); else fn();
+  if (key === "theme" && val !== prefs.theme) runThemeTransition(fn);
+  else if (reflow) preserveReadingAnchor(fn);
+  else fn();
 };
 
 $("btn-lang-toggle").addEventListener("click", () => {
