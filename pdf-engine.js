@@ -1,4 +1,4 @@
-// NoxRead Offline PDF Engine — Liquid Reflow v2 + Original Dark Page Renderer
+// Teduh Offline PDF Engine — Liquid Reflow + Original Dark Page Renderer
 // Uses bundled ./vendor/pdf.min.mjs and ./vendor/pdf.worker.min.mjs (100% offline)
 
 let pdfjsPromise = null;

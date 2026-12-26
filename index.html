@@ -26,7 +26,7 @@
       <div class="lib-appbar-actions">
         <button class="m3-chip selected hidden" id="btn-install-pwa" data-i18n="installApp">Instalar</button>
         <button class="m3-chip" id="btn-lang-toggle" aria-label="Idioma">ES</button>
-        <button class="m3-icon-btn" id="btn-lib-settings" aria-label="Ajustes" style="font-family:Georgia,serif;font-size:16px;">Aa</button>
+        <button class="m3-icon-btn typo-icon" id="btn-lib-settings" aria-label="Ajustes">Aa</button>
       </div>
     </header>
 
@@ -61,7 +61,7 @@
 
     <!-- M3 Reader Top App Bar -->
     <header id="hud-top">
-      <div style="display:flex;align-items:center;">
+      <div class="hud-leading">
         <button class="m3-icon-btn" id="btn-back-lib" aria-label="Volver">
           <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
@@ -86,7 +86,7 @@
           <svg id="icon-fs-enter" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
           <svg id="icon-fs-exit" class="hidden" viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
-        <button class="m3-icon-btn" id="btn-settings" aria-label="Ajustes" style="font-family:Georgia,serif;font-size:16px;">Aa</button>
+        <button class="m3-icon-btn typo-icon" id="btn-settings" aria-label="Ajustes">Aa</button>
       </div>
     </header>
 
@@ -155,8 +155,10 @@
       </button>
     </div>
     <div class="drawer-tabs">
-      <button class="drawer-tab active" data-tab="toc" data-i18n="tabChapters">Capítulos</button>
-      <button class="drawer-tab" data-tab="bookmarks" data-i18n="tabBookmarks">Marcadores</button>
+      <div class="m3-segmented">
+        <button class="drawer-tab active" data-tab="toc" data-i18n="tabChapters">Capítulos</button>
+        <button class="drawer-tab" data-tab="bookmarks" data-i18n="tabBookmarks">Marcadores</button>
+      </div>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
   </aside>
@@ -256,7 +258,7 @@
     </div>
 
     <!-- REAL FIX #5: Peripheral Focus Occlusion (eliminates Pattern Glare from surrounding lines) -->
-    <div class="toggle-row" style="border-top:none;padding-top:2px;margin-bottom:8px;">
+    <div class="toggle-row no-border">
       <div>
         <span data-i18n="optFocusMode">Modo enfoque (oclusión periférica)</span>
         <span class="toggle-sub" data-i18n="optFocusModeSub">Atenúa el resto del bloque fuera de las líneas centrales que estás leyendo</span>
@@ -314,7 +316,7 @@
 
     <div class="setting-group">
       <div class="setting-label"><span data-i18n="marginsAlign">Márgenes y alineación</span></div>
-      <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px;">
+      <div class="margin-align-grid">
         <div class="m3-segmented" id="margin-seg">
           <button data-margin="14" data-i18n="mNarrow">Estrecho</button>
           <button class="active" data-margin="22" data-i18n="mNormal">Normal</button>
