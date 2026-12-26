@@ -14,6 +14,7 @@ const I18N = {
     booksCount: n => (n === 1 ? "1 libro" : `${n} libros`),
     pagesShort: n => (n === 1 ? "1 pág." : `${n} págs.`), pageShort: p => `Pág. ${p}`, pageOf: (p, t) => `Pág. ${p} / ${t}`,
     timeLeft: m => fmtTimeLeft(m, " h", " min", " restantes"),
+    chapterLeft: m => fmtTimeLeft(m, " h", " min", " en el capítulo"),
     quote: s => `«${s}»`,
     outline: "Índice", tabChapters: "Capítulos", tabBookmarks: "Marcadores", searchPlaceholder: "Buscar...",
     ariaBack: "Volver", ariaSearch: "Buscar", ariaFullscreen: "Pantalla completa",
@@ -33,7 +34,8 @@ const I18N = {
     interfaceLang: "Idioma", optRest20: "Descanso visual (20-20-20)", optRest20Sub: "Aviso cada 20 min para relajar la vista",
     rest20Msg: "20 min leyendo · Descansa la vista 20 s mirando lejos",
     optPagePill: "Mostrar conteo breve al pasar de página", optProgressBar: "Barra de progreso inferior sutil", optWakeLock: "Mantener pantalla encendida",
-    selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar",
+    selHighlight: "Resaltar", selBookmark: "Marcar", selCopy: "Copiar", selDefine: "Definir", selTranslate: "Traducir",
+    bookEndTitle: "Fin del libro", bookEndTime: m => fmtTimeLeft(m, " h", " min", " de lectura").replace(/^~/, ""),
     noChapters: "No se detectaron capítulos en este PDF.", noBookmarks: "Sin marcadores guardados.",
     delete: "Eliminar", rename: "Renombrar", markRead: "Marcar como leído", markUnread: "Marcar como no leído", badgeRead: "Leído", pctRead: p => `${p}% leído`, readMins: m => `${m} min leídos`, fetchMeta: "Buscar portada y datos", fetchMetaPlaceholder: "Título y autor (ej. Century Sarah Singleton)", metaSearching: "Buscando portada...", metaUpdated: "Portada y datos actualizados", metaNotFound: "Sin coincidencias en línea", exportNotes: "Copiar marcadores", cancel: "Cancelar", save: "Guardar", close: "Cerrar",
     viewOriginal: "Ver original", adaptDark: "Adaptar a oscuro", modeLiquid: "Líquido", modeOriginal: "Original",
@@ -54,6 +56,7 @@ const I18N = {
     booksCount: n => `${n} buku`,
     pagesShort: n => `${n} hal.`, pageShort: p => `Hal. ${p}`, pageOf: (p, t) => `Hal. ${p} / ${t}`,
     timeLeft: m => fmtTimeLeft(m, " jam", " mnt", " lagi"),
+    chapterLeft: m => fmtTimeLeft(m, " jam", " mnt", " di bab ini"),
     quote: s => `“${s}”`,
     outline: "Daftar Isi", tabChapters: "Bab", tabBookmarks: "Penanda", searchPlaceholder: "Cari...",
     ariaBack: "Kembali", ariaSearch: "Cari", ariaFullscreen: "Layar penuh",
@@ -73,7 +76,8 @@ const I18N = {
     interfaceLang: "Bahasa", optRest20: "Pengingat istirahat (20-20-20)", optRest20Sub: "Ingatkan tiap 20 mnt untuk rehat mata",
     rest20Msg: "20 menit membaca · Istirahatkan mata 20 detik, lihat ke kejauhan",
     optPagePill: "Tampilkan nomor halaman singkat saat menggulir", optProgressBar: "Garis progres tipis di bawah", optWakeLock: "Biarkan layar tetap menyala",
-    selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin",
+    selHighlight: "Sorot", selBookmark: "Tandai", selCopy: "Salin", selDefine: "Arti", selTranslate: "Terjemahkan",
+    bookEndTitle: "Akhir buku", bookEndTime: m => fmtTimeLeft(m, " jam", " mnt", " membaca").replace(/^~/, ""),
     noChapters: "Daftar bab tidak ditemukan di PDF ini.", noBookmarks: "Belum ada penanda.",
     delete: "Hapus", rename: "Ubah nama", markRead: "Tandai sudah dibaca", markUnread: "Tandai belum dibaca", badgeRead: "Selesai", pctRead: p => `${p}% dibaca`, readMins: m => `${m} mnt dibaca`, fetchMeta: "Cari sampul & info", fetchMetaPlaceholder: "Judul dan penulis", metaSearching: "Mencari sampul...", metaUpdated: "Sampul & info diperbarui", metaNotFound: "Tidak ditemukan hasil cocok", exportNotes: "Salin penanda", cancel: "Batal", save: "Simpan", close: "Tutup",
     viewOriginal: "Lihat asli", adaptDark: "Sesuaikan gelap", modeLiquid: "Teks", modeOriginal: "Asli",
@@ -94,6 +98,7 @@ const I18N = {
     booksCount: n => (n === 1 ? "1 book" : `${n} books`),
     pagesShort: n => (n === 1 ? "1 pg" : `${n} pgs`), pageShort: p => `Pg. ${p}`, pageOf: (p, t) => `Pg. ${p} / ${t}`,
     timeLeft: m => fmtTimeLeft(m, "h", "m", " left"),
+    chapterLeft: m => fmtTimeLeft(m, "h", "m", " in chapter"),
     quote: s => `“${s}”`,
     outline: "Outline", tabChapters: "Chapters", tabBookmarks: "Bookmarks", searchPlaceholder: "Search...",
     ariaBack: "Back", ariaSearch: "Search", ariaFullscreen: "Fullscreen",
@@ -113,7 +118,8 @@ const I18N = {
     interfaceLang: "Language", optRest20: "Rest reminder (20-20-20)", optRest20Sub: "Reminder every 20 min to rest your eyes",
     rest20Msg: "20 min reading · Rest your eyes 20s looking far away",
     optPagePill: "Show brief page count when scrolling", optProgressBar: "Subtle bottom progress line", optWakeLock: "Keep screen awake",
-    selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy",
+    selHighlight: "Highlight", selBookmark: "Bookmark", selCopy: "Copy", selDefine: "Define", selTranslate: "Translate",
+    bookEndTitle: "End of book", bookEndTime: m => fmtTimeLeft(m, "h", "m", " read").replace(/^~/, ""),
     noChapters: "No chapters detected in this PDF.", noBookmarks: "No saved bookmarks.",
     delete: "Delete", rename: "Rename", markRead: "Mark as read", markUnread: "Mark as unread", badgeRead: "Read", pctRead: p => `${p}% read`, readMins: m => `${m} min read`, fetchMeta: "Fetch cover & info", fetchMetaPlaceholder: "Title and author", metaSearching: "Searching cover...", metaUpdated: "Cover & info updated", metaNotFound: "No online match found", exportNotes: "Copy bookmarks", cancel: "Cancel", save: "Save", close: "Close",
     viewOriginal: "Show original", adaptDark: "Adapt to dark", modeLiquid: "Liquid", modeOriginal: "Original",
@@ -211,7 +217,7 @@ const DEFAULT_PREFS = {
   lang: detectBrowserLang(), langManual: false,
   theme: "dark", contrast: 68, blackLift: 0, strokeWeight: 400, letterSpacing: 15,
   focusMode: false, dimmer: 100, fontSize: 20, fontFamily: "classic",
-  lineHeight: 162, margin: 22, align: "left", rest20: false, showPill: true, showProgress: true, wakeLock: false
+  lineHeight: 162, margin: 22, align: "left", statMode: "book", rest20: false, showPill: true, showProgress: true, wakeLock: false
 };
 
 let prefs = (() => {
@@ -229,7 +235,7 @@ window.addEventListener("languagechange", () => {
 const t = (key, ...args) => { const v = (I18N[prefs.lang] || I18N.es)[key]; return typeof v === "function" ? v(...args) : (v ?? key); };
 
 let libraryBooks = [], libraryLoaded = false, activeRecord = null, activeViewMode = "liquid", activePdfDoc = null, origObserver = null, origZoom = 1, mountToken = 0;
-let pageAnchors = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
+let pageAnchors = [], chapterBlockIdx = [], blockCumWords = [], currentPage = 1, lastKnownPage = 1, currentChapterTitle = "", activeDrawerTab = "toc", isReflowing = false;
 let dwellTimer = null, dwellPage = 0, readTickId = null, lastReadActivityTs = Date.now();
 const SPEED_KEY = "teduh_speed_v1";
 let readingPace = (() => {
@@ -289,6 +295,7 @@ function applyLanguage() {
     $("reader-wrap").querySelectorAll("[data-dyn-pages]").forEach(el => { el.textContent = t("pagesShort", +el.dataset.dynPages); });
     $("reader-wrap").querySelectorAll("[data-dyn-zoom]").forEach(el => { el.textContent = t("tapToZoom"); });
     $("original-wrap").querySelectorAll(".orig-page-loading").forEach(el => { el.textContent = t("pageShort", +el.closest(".orig-page-slot")?.dataset.page || 1); });
+    refreshBookEndCard();
   }
 
   if (document.body.dataset.view === "library" && libraryLoaded) renderLibrary();
@@ -1618,13 +1625,46 @@ async function mountActiveReadingMode(forcePage = null, restoreY = null) {
   else renderLiquidContent(forcePage, restoreY);
 }
 
+function renderBookEndCard() {
+  const wrap = document.createElement("footer");
+  wrap.className = "book-end-card";
+  wrap.id = "book-end-card";
+  wrap.innerHTML = `<div class="book-end-title"></div><div class="book-end-meta"></div><div class="book-end-actions"><button class="m3-tonal-btn" id="btn-end-complete"></button><button class="m3-text-btn" id="btn-end-lib"></button></div>`;
+  return wrap;
+}
+
+function refreshBookEndCard() {
+  const card = $("book-end-card");
+  if (!card || !activeRecord) return;
+  card.querySelector(".book-end-title").textContent = t("bookEndTitle");
+  const mins = Math.floor((activeRecord.readSeconds || 0) / 60);
+  const meta = card.querySelector(".book-end-meta");
+  meta.textContent = mins >= 1 ? t("bookEndTime", mins) : t("pagesShort", activeRecord.totalPages);
+  const doneBtn = $("btn-end-complete");
+  if (doneBtn) {
+    doneBtn.innerHTML = activeRecord.completed
+      ? `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span>${esc(t("badgeRead"))}</span>`
+      : esc(t("markRead"));
+  }
+  const libBtn = $("btn-end-lib");
+  if (libBtn) libBtn.textContent = t("yourLibrary");
+}
+
 function renderLiquidContent(forcePage = null, restoreY = null) {
   const book = activeRecord.bookData;
   const frag = document.createDocumentFragment();
   const seen = new Set();
+  chapterBlockIdx = [];
+  blockCumWords = [];
+  let cumW = 0;
 
   (book.blocks || []).forEach((b, idx) => {
     let el = null;
+    if (b.type === "chapter") chapterBlockIdx.push(idx);
+    const plainW = b.html ? b.html.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length
+      : (b.paragraphs ? b.paragraphs.join(" ").trim().split(/\s+/).filter(Boolean).length : 0);
+    cumW += plainW;
+    blockCumWords[idx] = cumW;
     if (b.type === "cover") {
       el = document.createElement("section");
       el.className = "book-cover";
@@ -1673,8 +1713,18 @@ function renderLiquidContent(forcePage = null, restoreY = null) {
     }
   });
 
+  frag.appendChild(renderBookEndCard());
   $("reader-wrap").innerHTML = "";
   $("reader-wrap").appendChild(frag);
+  refreshBookEndCard();
+  $("btn-end-complete")?.addEventListener("click", async e => {
+    e.stopPropagation();
+    if (!activeRecord) return;
+    activeRecord.completed = !activeRecord.completed;
+    await dbPutBook(activeRecord);
+    refreshBookEndCard();
+  });
+  $("btn-end-lib")?.addEventListener("click", e => { e.stopPropagation(); closeReaderToLibrary(false); });
   restoreHighlights();
   indexPageAnchors($("reader-wrap"));
 
@@ -1801,6 +1851,35 @@ function showPagePill(ms = 1850) {
   pillTimer = setTimeout(() => $("page-pill").classList.remove("visible"), ms);
 }
 
+function showTransientPill(mainText, subText = "", ms = 1100) {
+  if (document.body.dataset.view !== "reader") return;
+  $("pill-page-text").textContent = mainText;
+  $("pill-pct-text").textContent = subText;
+  $("page-pill").classList.add("visible");
+  clearTimeout(pillTimer);
+  pillTimer = setTimeout(() => {
+    $("page-pill").classList.remove("visible");
+    if (activeRecord) {
+      $("pill-page-text").textContent = t("pageOf", currentPage, activeRecord.totalPages);
+    }
+  }, ms);
+}
+
+function computeChapterRemainingWords() {
+  if (activeViewMode !== "liquid" || !chapterBlockIdx.length || !blockCumWords.length) return null;
+  let curIdx = -1;
+  for (const el of $("reader-wrap").children) {
+    if (!el.dataset.blockIdx) continue;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 80) { curIdx = +el.dataset.blockIdx; break; }
+  }
+  if (curIdx < 0) return null;
+  const nextChap = chapterBlockIdx.find(i => i > curIdx);
+  const endWords = nextChap !== undefined ? (blockCumWords[nextChap - 1] || 0) : (blockCumWords[blockCumWords.length - 1] || 0);
+  const curWords = curIdx > 0 ? (blockCumWords[curIdx - 1] || 0) : 0;
+  return Math.max(0, endWords - curWords);
+}
+
 function updateReadingTelemetry(fromScroll) {
   if (!activeRecord || document.body.dataset.view !== "reader") return;
   const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -1840,9 +1919,19 @@ function updateReadingTelemetry(fromScroll) {
     }
   }
   const wpm = Math.max(90, readingPace.wpm || 230);
-  $("reading-stats").innerHTML = (words > 200 && activeViewMode === "liquid")
-    ? `<strong>${pct}%</strong> · ${esc(t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / wpm))))}`
-    : `<strong>${pct}%</strong> · ${esc(t("pageOf", page, activeRecord.totalPages))}`;
+  let statsText = t("pageOf", page, activeRecord.totalPages);
+  if (words > 200 && activeViewMode === "liquid") {
+    const mode = prefs.statMode || "book";
+    if (mode === "chapter") {
+      const chWords = computeChapterRemainingWords();
+      statsText = chWords !== null
+        ? t("chapterLeft", Math.max(1, Math.round(chWords / wpm)))
+        : t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / wpm)));
+    } else if (mode === "book") {
+      statsText = t("timeLeft", Math.max(1, Math.round((words * (1 - ratio)) / wpm)));
+    }
+  }
+  $("reading-stats").innerHTML = `<strong>${pct}%</strong> · ${esc(statsText)}`;
 
   if (fromScroll) {
     clearTimeout(savePosTimer);
@@ -1913,6 +2002,55 @@ window.addEventListener("pointermove", e => {
     }
   }
 }, { passive: true });
+
+// Kindle-style tap on bottom progress line cycles: Book time -> Chapter time -> Page count
+{
+  const cycleStatMode = () => {
+    if (!activeRecord || activeViewMode !== "liquid" || (activeRecord.totalWords || 0) <= 200) return;
+    const modes = chapterBlockIdx.length ? ["book", "chapter", "page"] : ["book", "page"];
+    const next = modes[(modes.indexOf(prefs.statMode || "book") + 1) % modes.length];
+    prefs.statMode = next;
+    savePrefs();
+    updateReadingTelemetry(false);
+  };
+  $("reading-stats").addEventListener("click", e => { e.stopPropagation(); cycleStatMode(); });
+  $("reading-stats").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cycleStatMode(); } });
+}
+
+// Kindle-style 2-finger pinch in Liquid Mode adjusts font size smoothly with anchor lock
+(function bindLiquidPinchFont() {
+  const wrap = $("reader-wrap");
+  let pinching = false, anchorDist = 0;
+  const dist2 = ts => Math.hypot(ts[1].clientX - ts[0].clientX, ts[1].clientY - ts[0].clientY);
+
+  wrap.addEventListener("touchstart", e => {
+    if (activeViewMode !== "liquid" || document.body.classList.contains("scroll-locked")) return;
+    if (e.touches.length === 2) {
+      pinching = true;
+      anchorDist = dist2(e.touches);
+    }
+  }, { passive: true });
+
+  wrap.addEventListener("touchmove", e => {
+    if (!pinching || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    const d = dist2(e.touches);
+    const delta = d - anchorDist;
+    if (Math.abs(delta) >= 18) {
+      const step = delta > 0 ? 1 : -1;
+      const next = Math.max(14, Math.min(30, prefs.fontSize + step));
+      anchorDist = d;
+      if (next !== prefs.fontSize) {
+        updatePref("fontSize", next, true);
+        showTransientPill(`${next} px`, "", 1000);
+      }
+    }
+  }, { passive: false });
+
+  const endPinch = e => { if (pinching && (!e.touches || e.touches.length < 2)) pinching = false; };
+  wrap.addEventListener("touchend", endPinch, { passive: true });
+  wrap.addEventListener("touchcancel", endPinch, { passive: true });
+})();
 
 // Click anywhere on reader surface (including wide desktop margins) toggles HUD
 {
@@ -2041,11 +2179,29 @@ document.addEventListener("selectionchange", () => {
   clearTimeout(selTimer);
   selTimer = setTimeout(() => {
     const sel = window.getSelection();
+    const txt = sel?.toString().trim() || "";
     const ok = document.body.dataset.view === "reader" && !document.body.classList.contains("scroll-locked") &&
-      (sel?.toString().trim().length || 0) >= 3 && $("reader-wrap").contains(sel.anchorNode);
+      txt.length >= 2 && $("reader-wrap").contains(sel.anchorNode);
+    if (ok) {
+      const lookupBtn = $("sel-lookup");
+      const showLookup = navigator.onLine && txt.length <= 240;
+      lookupBtn.classList.toggle("hidden", !showLookup);
+      if (showLookup) {
+        const singleWord = !/\s/.test(txt) && txt.length <= 32;
+        lookupBtn.textContent = t(singleWord ? "selDefine" : "selTranslate");
+      }
+    }
     $("selection-bar").classList.toggle("show", ok);
     syncInertStates();
   }, 150);
+});
+
+$("sel-lookup").addEventListener("click", () => {
+  const txt = window.getSelection().toString().trim();
+  if (!txt) return;
+  const url = `https://translate.google.com/?sl=auto&tl=${encodeURIComponent(prefs.lang)}&text=${encodeURIComponent(txt)}&op=translate`;
+  window.open(url, "_blank", "noopener,noreferrer");
+  clearSelectionBar();
 });
 
 $("sel-copy").addEventListener("click", async () => {

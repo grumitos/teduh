@@ -38,6 +38,7 @@
   --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.30), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
   --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.30), 0 2px 6px 2px rgba(0, 0, 0, 0.18);
   --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.32);
+  --md-hud-shadow: rgba(0, 0, 0, 0.18);
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-dur-fast: 150ms;
   --md-dur-med: 200ms;
@@ -136,6 +137,7 @@
   --md-elev-1: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 3px 1px rgba(0, 0, 0, 0.08);
   --md-elev-2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 2px 6px 2px rgba(0, 0, 0, 0.10);
   --md-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.18);
+  --md-hud-shadow: rgba(0, 0, 0, 0.08);
 }
 
 /* Pantone 13-1520 Rose Quartz (#F7CAC9) — Daylight M3 Tonal Palette */
@@ -226,6 +228,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--search-bg); color: var(--md-sys-color-on-surface); }
 html { background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-size: 16px; }
 html:has(body[data-view="reader"]) { background: var(--reader-bg); }
 html.booting, html.booting body, html.theme-instant, html.theme-instant *, html.theme-instant *::before, html.theme-instant *::after { transition: none !important; }
@@ -415,6 +418,19 @@ body.focus-mode #reader-wrap { padding-bottom: 44dvh; }
 .colophon-card .col-series { font-size: 1.12em; letter-spacing: 0.08em; color: var(--reader-heading); margin-bottom: 1.4rem; }
 .colophon-card .col-item { margin-bottom: 0.85rem; line-height: 1.45; }
 
+.book-end-card { margin: 3.4rem auto 0.5rem; padding: 2.2rem 1rem 1.2rem; text-align: center; border-top: 1px solid var(--md-sys-color-outline-variant); font-family: "Roboto", system-ui, sans-serif; }
+.book-end-title { font-family: var(--font-family); font-size: 1.08em; font-weight: 500; color: var(--reader-heading); margin-bottom: 0.35rem; }
+.book-end-meta { font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 1.2rem; font-variant-numeric: tabular-nums; }
+.book-end-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.book-end-actions .m3-tonal-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 20px;
+  border-radius: 9999px; border: none; background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container); font-family: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: background-color var(--md-dur-fast) var(--md-ease), transform var(--md-dur-fast) var(--md-ease);
+}
+.book-end-actions .m3-tonal-btn:active { transform: scale(0.97); }
+.book-end-actions .m3-tonal-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
 .fn-ref { position: relative; display: inline-flex; align-items: center; justify-content: center; font-family: "Roboto", sans-serif; font-size: 11px; font-weight: 500; min-width: 20px; height: 20px; padding: 0 5px; margin: 0 2px; vertical-align: super; border-radius: 9999px; border: none; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); cursor: pointer; line-height: 1; }
 .fn-ref::after { content: ""; position: absolute; inset: -9px; }
 mark.user-hl { background: var(--mark-bg); color: inherit; border-radius: 3px; padding: 0 1px; cursor: pointer; }
@@ -439,11 +455,12 @@ body.hud-open #page-pill, body.settings-open #page-pill, body[data-view="library
 #thin-progress-fill { height: 100%; width: 0%; background: var(--md-sys-color-primary); opacity: 0.45; transition: width var(--md-dur-fast) linear; }
 body.hide-progress #thin-progress, body[data-view="library"] #thin-progress { opacity: 0; }
 
-/* Reader App Bars */
+/* Reader App Bars — symmetric mirrored elevation & hairline on top and bottom */
 #hud-top {
   position: fixed; top: 0; left: 0; right: 0; z-index: 500;
   padding: calc(var(--sat) + 6px) 8px 6px; min-height: calc(var(--sat) + 60px);
-  background: var(--md-sys-color-surface-container); box-shadow: var(--md-elev-2);
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant); box-shadow: 0 1px 4px var(--md-hud-shadow);
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
   transform: translateY(-105%); opacity: 0; transition: transform var(--md-dur-med) var(--md-ease), opacity var(--md-dur-med) var(--md-ease);
 }
@@ -468,7 +485,8 @@ body.hud-open #hud-top { transform: translateY(0); opacity: 1; }
 #hud-bottom {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 500;
   padding: 12px 16px calc(var(--sab) + 10px);
-  background: var(--md-sys-color-surface-container); box-shadow: var(--md-elev-2);
+  background: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--md-sys-color-outline-variant); box-shadow: 0 -1px 4px var(--md-hud-shadow);
   transform: translateY(105%); opacity: 0; transition: transform var(--md-dur-med) var(--md-ease), opacity var(--md-dur-med) var(--md-ease);
 }
 body.hud-open #hud-bottom { transform: translateY(0); opacity: 1; }
@@ -485,7 +503,8 @@ input[type="range"].m3-slider::-webkit-slider-thumb { -webkit-appearance: none; 
 input[type="range"].m3-slider::-moz-range-thumb { width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--md-sys-color-primary); cursor: pointer; box-shadow: var(--md-elev-1); }
 
 .hud-bottom-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.reading-stats { font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; }
+.reading-stats { font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; cursor: pointer; padding: 6px 8px; margin: -6px 0 -6px -8px; border-radius: 8px; user-select: none; -webkit-user-select: none; transition: background-color var(--md-dur-fast) var(--md-ease); }
+.reading-stats:active { background: var(--md-sys-state-pressed); }
 .reading-stats strong { color: var(--md-sys-color-on-surface); font-weight: 500; }
 .bottom-quick-btns { display: flex; align-items: center; gap: 4px; }
 
