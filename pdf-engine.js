@@ -354,9 +354,14 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
       if (m) { isbn = m[1].replace(/[^0-9]/g, ""); break; }
     }
     for (let pi = 1; pi < Math.min(4, allPages.length) && !altTitle; pi++) {
-      const ls = allPages[pi];
-      if (ls.length >= 2 && ls.length <= 8) {
-        const cand = ls.find(l => l.fs >= bodyFs * 1.15 && l.plain.length >= 3 && l.plain.length <= 40 && l.plain.toLowerCase() !== title.toLowerCase() && !isHeadingLine(l.plain) && !/^\d+$/.test(l.plain));
+      const ls = allPages[pi].filter((l, idx, arr) => {
+        if (idx === 0 && l.y < l.pageH * 0.13 && (topRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
+        if (idx === arr.length - 1 && l.y > l.pageH * 0.87 && (botRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
+        return true;
+      });
+      if (ls.length >= 2 && ls.length <= 10) {
+        const cand = ls.find(l => (l.fs >= bodyFs * 1.1 || /^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s]{2,30}$/.test(l.plain)) &&
+          l.plain.length >= 3 && l.plain.length <= 40 && l.plain.toLowerCase() !== title.toLowerCase() && !isHeadingLine(l.plain) && !/^\d+$/.test(l.plain));
         if (cand) altTitle = cand.plain;
       }
     }
