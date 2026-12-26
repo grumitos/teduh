@@ -887,6 +887,17 @@ async function queryOnlineBookSources(q, targetTitle, targetAuthor, isbn, relax,
   return candidates[0] || null;
 }
 
+async function queryEdgeBookMeta(q, title, author, isbn, relax, signal) {
+  try {
+    const params = new URLSearchParams({ q, title: title || "", author: author || "", isbn: isbn || "", lang: prefs.lang });
+    if (relax) params.set("relax", "1");
+    const r = await fetch(`./api/book-meta?${params}`, { signal });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j?.ok ? j : null;
+  } catch { return null; }
+}
+
 async function enrichBookMetadataOnline(bookId, opts = {}) {
   const { hasEmbeddedCover = false, coverWidth = 0, force = false, customQuery = "" } = opts;
   if (!navigator.onLine) return false;
@@ -894,35 +905,51 @@ async function enrichBookMetadataOnline(bookId, opts = {}) {
   if (!rec || (!rec.title && !customQuery)) return false;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5500);
+  const timer = setTimeout(() => ctrl.abort(), 7000);
   try {
     const q = (customQuery || [rec.title, rec.author].filter(Boolean).join(" ")).trim();
     const isbn = customQuery ? "" : (rec.bookData?.isbn || "");
-    let best = await queryOnlineBookSources(q, customQuery || rec.title, rec.author, isbn, force, ctrl.signal);
-    // Fallback for translated editions: try halftitle/original title extracted from PDF if primary title missed
+    const targetTitle = customQuery || rec.title;
+
+    // 1. Primary: Cloudflare Edge /api/book-meta (Goodreads + Open Library + Apple regional + Amazon ISBN)
+    let best = await queryEdgeBookMeta(q, targetTitle, rec.author, isbn, force, ctrl.signal);
     if (!best && !customQuery && rec.bookData?.altTitle) {
       const altQ = [rec.bookData.altTitle, rec.author].filter(Boolean).join(" ").trim();
-      best = await queryOnlineBookSources(altQ, rec.bookData.altTitle, rec.author, "", false, ctrl.signal);
+      best = await queryEdgeBookMeta(altQ, rec.bookData.altTitle, rec.author, "", false, ctrl.signal);
+    }
+
+    // 2. Fallback: direct browser Open Library + Apple Books (if edge function unavailable)
+    if (!best) {
+      best = await queryOnlineBookSources(q, targetTitle, rec.author, isbn, force, ctrl.signal);
+      if (!best && !customQuery && rec.bookData?.altTitle) {
+        const altQ = [rec.bookData.altTitle, rec.author].filter(Boolean).join(" ").trim();
+        best = await queryOnlineBookSources(altQ, rec.bookData.altTitle, rec.author, "", false, ctrl.signal);
+      }
     }
     if (!best) return false;
 
     let changed = false;
-    if (best.title && (force || rec.title.length > best.title.length + 12)) {
-      if (!force) rec.title = best.title;
-      changed = changed || !force;
+    if (best.title && (rec.title.length > best.title.length + 12 || (force && !rec.title))) {
+      rec.title = best.title;
+      changed = true;
     }
     if (best.author && (force || !rec.author || normWords(rec.author).sort().join(" ") === normWords(best.author).sort().join(" "))) {
       rec.author = best.author;
       changed = true;
     }
     // Upgrade cover whenever forced, missing embedded cover, or PDF cover is low-res (<320px wide)
-    if (best.coverUrl && (force || !hasEmbeddedCover || coverWidth < 320)) {
-      const cResp = await fetch(best.coverUrl, { signal: ctrl.signal });
-      if (cResp.ok) {
-        const dataUrl = await blobToDataUrl(await cResp.blob());
-        if (dataUrl.startsWith("data:image/") && dataUrl.length > 1200) {
-          rec.cover = dataUrl;
-          changed = true;
+    if (force || !hasEmbeddedCover || coverWidth < 320) {
+      if (best.coverDataUrl && best.coverDataUrl.startsWith("data:image/")) {
+        rec.cover = best.coverDataUrl;
+        changed = true;
+      } else if (best.coverUrl) {
+        const cResp = await fetch(best.coverUrl, { signal: ctrl.signal });
+        if (cResp.ok) {
+          const dataUrl = await blobToDataUrl(await cResp.blob());
+          if (dataUrl.startsWith("data:image/") && dataUrl.length > 1200) {
+            rec.cover = dataUrl;
+            changed = true;
+          }
         }
       }
     }

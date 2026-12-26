@@ -1,4 +1,4 @@
-const CACHE_NAME = "teduh-v10";
+const CACHE_NAME = "teduh-v11";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -29,6 +29,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (!url.protocol.startsWith("http")) return;
   const sameOrigin = url.origin === self.location.origin;
+  // Never intercept dynamic API endpoints in the static offline cache
+  if (sameOrigin && url.pathname.startsWith("/api/")) return;
 
   e.respondWith(
     caches.match(e.request).then(cached => {
