@@ -249,7 +249,7 @@ html.scroll-locked, body.scroll-locked { overflow: hidden; overscroll-behavior: 
     rgba(var(--reader-bg-rgb), 0.78) 68%, rgba(var(--reader-bg-rgb), 0.87) 100%);
 }
 body.focus-mode[data-view="reader"] #focus-mask { opacity: 1; }
-body.focus-mode #reader-wrap { padding-top: 34dvh; padding-bottom: 44dvh; }
+body.focus-mode #reader-wrap { padding-bottom: 44dvh; }
 
 /* M3 Controls */
 .m3-icon-btn:focus-visible, .m3-filled-btn:focus-visible, .m3-text-btn:focus-visible, .m3-danger-btn:focus-visible,
