@@ -295,7 +295,8 @@ function applyPrefs() {
   document.body.classList.toggle("hide-progress", !prefs.showProgress);
   document.body.classList.toggle("focus-mode", !!prefs.focusMode);
   $("btn-focus-quick").classList.toggle("active", !!prefs.focusMode);
-  $("black-lift-group").classList.toggle("hidden", !opt.dark);
+  $("black-lift-group").classList.toggle("is-disabled", !opt.dark);
+  $("range-black-lift").disabled = !opt.dark;
 
   $("val-theme").textContent = (I18N[prefs.lang] || I18N.es).themeLabels[prefs.theme] || "";
   $("val-contrast").textContent = `${contrastRatio(bgRgb, inkRgb).toFixed(1)}:1`;

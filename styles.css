@@ -505,11 +505,11 @@ input[type="range"].m3-slider::-moz-range-thumb { width: 20px; height: 20px; bor
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 .sheet-handle { width: 32px; height: 4px; border-radius: 9999px; background: var(--md-sys-color-outline); opacity: 0.45; margin: 0 auto 4px; }
-.sheet-head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.sheet-title { font-size: 15px; font-weight: 500; color: var(--md-sys-color-on-surface); }
+.sheet-head-row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 6px; }
+.sheet-title { font-size: 15px; font-weight: 500; color: var(--md-sys-color-on-surface); white-space: nowrap; }
 
 .sheet-preview {
-  position: relative; min-height: 80px; max-height: 112px; border-radius: 14px; overflow: hidden;
+  position: relative; height: 108px; flex-shrink: 0; border-radius: 14px; overflow: hidden;
   background: var(--reader-bg); border: 1px solid var(--md-sys-color-outline-variant);
   padding: 9px var(--pad-x); display: flex; align-items: center;
 }
@@ -532,28 +532,31 @@ body.focus-mode .sheet-preview-focus { opacity: 1; }
 .sheet-scroll { padding: 12px 20px 24px; }
 
 @media (max-height: 520px) {
-  #settings-sheet { max-height: 88dvh; }
+  #settings-sheet { max-height: 92dvh; }
   .sheet-drag-zone { padding: 8px 16px 8px; }
-  .sheet-preview { min-height: 60px; max-height: 76px; padding: 6px var(--pad-x); }
+  .sheet-preview { height: 70px; padding: 6px var(--pad-x); }
   .sheet-preview-text { -webkit-line-clamp: 2; }
 }
 
 .setting-section-title { font-size: 12px; font-weight: 500; color: var(--md-sys-color-primary); letter-spacing: 0.04em; text-transform: uppercase; margin: 18px 0 10px; }
 .setting-section-title:first-child { margin-top: 4px; }
-.setting-group { margin-bottom: 16px; }
-.setting-label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
-.setting-label .val { font-size: 12.5px; font-weight: 500; color: var(--md-sys-color-primary); font-variant-numeric: tabular-nums; }
+.setting-group { margin-bottom: 16px; transition: opacity 0.18s ease; }
+.setting-group.is-disabled { opacity: 0.38; pointer-events: none; }
+.setting-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 22px; font-size: 14px; margin-bottom: 8px; }
+.setting-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setting-label .val { font-size: 12.5px; font-weight: 500; color: var(--md-sys-color-primary); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 .setting-hint { font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: -4px 0 10px; line-height: 1.4; }
 
-.theme-rail { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
+.theme-rail { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
 .theme-rail::-webkit-scrollbar { display: none; }
-.theme-swatch { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; padding: 4px 2px; cursor: pointer; color: var(--md-sys-color-on-surface-variant); font-family: inherit; font-size: 11.5px; font-weight: 500; }
+.theme-swatch { flex: 0 0 68px; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; padding: 4px 2px; cursor: pointer; color: var(--md-sys-color-on-surface-variant); font-family: inherit; font-size: 11px; font-weight: 500; }
+.theme-swatch > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .theme-circle { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--md-sys-color-outline); box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.24); display: flex; align-items: center; justify-content: center; font-family: "Newsreader", Georgia, serif; font-size: 15px; font-weight: 500; }
 .theme-swatch.active .theme-circle { border-color: var(--md-sys-color-primary); box-shadow: 0 0 0 2px var(--md-sys-color-primary-container); }
-.theme-swatch.active { color: var(--md-sys-color-primary); font-weight: 600; }
+.theme-swatch.active { color: var(--md-sys-color-primary); }
 
 .m3-segmented { display: flex; width: 100%; border: 1px solid var(--md-sys-color-outline); border-radius: 9999px; overflow: hidden; }
-.m3-segmented button { flex: 1; height: 40px; border: none; border-right: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 0 6px; }
+.m3-segmented button { flex: 1; min-width: 0; height: 40px; border: none; border-right: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m3-segmented button:last-child { border-right: none; }
 .m3-segmented button.active { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 
@@ -561,7 +564,8 @@ body.focus-mode .sheet-preview-focus { opacity: 1; }
 .m3-step-btn { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: 14px; font-weight: 500; cursor: pointer; flex-shrink: 0; }
 .margin-align-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; }
 
-.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--md-sys-color-outline-variant); font-size: 14px; }
+.toggle-row > div { min-width: 0; }
 .toggle-row.no-border { border-top: none; padding-top: 2px; margin-bottom: 8px; }
 .toggle-sub { display: block; font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; }
 
