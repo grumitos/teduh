@@ -1099,7 +1099,19 @@ function openBookMenuModal(bookId) {
         const val = inp.value.trim();
         if (val) {
           const full = await dbGetBook(rec.id);
-          if (full) { full.title = val; if (full.bookData) full.bookData.title = val; await dbPutBook(full); if (renderedLiquidBookId === rec.id) renderedLiquidBookId = null; await refreshLibrary(); }
+          if (full) {
+            full.title = val;
+            full.customMeta = true;
+            if (full.bookData) {
+              full.bookData.title = val;
+              const cb = full.bookData.blocks?.[0];
+              if (cb?.type === "cover") cb.title = val;
+              if (full.bookData.toc?.[0]?.id === "sec-cover") full.bookData.toc[0].title = val;
+            }
+            await dbPutBook(full);
+            if (renderedLiquidBookId === rec.id) renderedLiquidBookId = null;
+            await refreshLibrary();
+          }
         }
         closeModal();
       };
@@ -1299,14 +1311,20 @@ async function enrichBookMetadataOnline(bookId, opts = {}) {
       latest.bookData.title = rec.title; latest.bookData.author = rec.author;
       const cb = latest.bookData.blocks?.[0];
       if (cb?.type === "cover") { cb.title = rec.title; cb.author = rec.author; cb.img = rec.cover; }
+      if (latest.bookData.toc?.[0]?.id === "sec-cover") latest.bookData.toc[0].title = rec.title;
     }
     await dbPutBook(latest);
     if (renderedLiquidBookId === latest.id && activeRecord?.id !== latest.id) renderedLiquidBookId = null;
 
     if (activeRecord?.id === latest.id) {
       activeRecord.title = latest.title; activeRecord.author = latest.author; activeRecord.cover = latest.cover;
+      if (activeRecord.bookData) {
+        activeRecord.bookData.title = latest.title; activeRecord.bookData.author = latest.author;
+        if (activeRecord.bookData.toc?.[0]?.id === "sec-cover") activeRecord.bookData.toc[0].title = latest.title;
+      }
       $("hud-book-title").textContent = latest.title;
       document.title = latest.title;
+      updateReadingTelemetry(false);
       const covEl = $("reader-wrap").querySelector(".book-cover");
       if (covEl) {
         const img = covEl.querySelector("img") || Object.assign(document.createElement("img"), { dataset: { zoom: "cover" } });
@@ -1319,6 +1337,8 @@ async function enrichBookMetadataOnline(bookId, opts = {}) {
     return true;
   } catch { return false; } finally { clearTimeout(timer); }
 }
+
+const PARSER_VERSION = 2;
 
 /* ================= IMPORT PDFS (ATOMIC STORAGE + M3 PROGRESS BAR) ================= */
 async function importPdfFiles(fileList) {
@@ -1340,7 +1360,7 @@ async function importPdfFiles(fileList) {
       await dbPutBookWithBlob({
         id, title: parsed.title, author: parsed.author, totalPages: parsed.totalPages,
         totalWords: parsed.totalWords, cover: parsed.cover, isScanned: parsed.isScanned,
-        hasBlob: true, addedAt: Date.now(), lastReadAt: 0, scrollRatio: 0, currentPage: 1,
+        hasBlob: true, parserVersion: PARSER_VERSION, addedAt: Date.now(), lastReadAt: 0, scrollRatio: 0, currentPage: 1,
         viewMode: parsed.isScanned ? "original" : "liquid", bookmarks: [], highlights: [], bookData: parsed
       }, buffer);
       lastOpenedId = id;
@@ -1474,11 +1494,64 @@ document.addEventListener("visibilitychange", () => {
 /* ================= READER VIEW & DUAL MODE ================= */
 let closingReader = false, renderedLiquidBookId = null;
 
+async function upgradeBookIfNeeded(rec) {
+  if (!rec?.hasBlob || (rec.parserVersion || 0) >= PARSER_VERSION) return rec;
+  const blob = await dbGetBlob(rec.id);
+  if (!blob) { rec.parserVersion = PARSER_VERSION; dbPutBook(rec).catch(() => {}); return rec; }
+  $("pdf-loader").classList.add("open");
+  $("pdf-loader-fill").style.width = "8%";
+  $("pdf-loader-text").textContent = t("parsingPage", 1, rec.totalPages || 1);
+  try {
+    const parsed = await parsePdfFile(blob, `${rec.title || "book"}.pdf`, (p, total, stage) => {
+      $("pdf-loader-text").textContent = stage === "cover" ? t("preparingCover") : t("parsingPage", p, total);
+      $("pdf-loader-fill").style.width = stage === "cover" ? "8%" : `${Math.round((p / Math.max(1, total)) * 100)}%`;
+    });
+    const keepCover = rec.cover || parsed.cover;
+    const oldCoverToc = rec.bookData?.toc?.[0]?.id === "sec-cover" ? rec.bookData.toc[0].title : "";
+    const hadMergedOldTitle = !rec.customMeta && oldCoverToc && parsed.author &&
+      normWords(oldCoverToc).length >= normWords(parsed.title).length + normWords(parsed.author).length &&
+      normWords(parsed.author).every(w => normWords(oldCoverToc).includes(w));
+    if (hadMergedOldTitle) {
+      rec.title = parsed.title;
+      rec.author = parsed.author;
+    } else if (!rec.author && parsed.author) {
+      rec.author = parsed.author;
+    }
+    parsed.title = rec.title;
+    parsed.author = rec.author;
+    parsed.cover = keepCover;
+    if (parsed.blocks?.[0]?.type === "cover") {
+      parsed.blocks[0].title = rec.title;
+      parsed.blocks[0].author = rec.author;
+      parsed.blocks[0].img = keepCover;
+    }
+    if (parsed.toc?.[0]?.id === "sec-cover") parsed.toc[0].title = rec.title;
+    rec.bookData = parsed;
+    rec.totalPages = parsed.totalPages;
+    rec.totalWords = parsed.totalWords;
+    rec.isScanned = parsed.isScanned;
+    rec.parserVersion = PARSER_VERSION;
+    await dbPutBook(rec);
+    if (renderedLiquidBookId === rec.id) renderedLiquidBookId = null;
+    const idx = libraryBooks.findIndex(b => b.id === rec.id);
+    if (idx >= 0) libraryBooks[idx] = rec;
+    if (hadMergedOldTitle) {
+      enrichBookMetadataOnline(rec.id, { hasEmbeddedCover: parsed.hasEmbeddedCover, coverWidth: parsed.coverWidth });
+    }
+  } catch (err) {
+    console.error("Re-parse upgrade failed:", err);
+  } finally {
+    $("pdf-loader").classList.remove("open");
+  }
+  return rec;
+}
+
 async function openBookFromLibrary(bookId, opts = {}) {
   const { silent = false, restoreY = null } = opts;
   // Use already-hydrated in-memory record immediately (zero IndexedDB read stall!)
   const rec = libraryBooks.find(b => b.id === bookId) || await dbGetBook(bookId);
   if (!rec) return;
+  await upgradeBookIfNeeded(rec);
   const alreadyInReader = document.body.dataset.view === "reader";
   stopAutoScroll();
   stopReadingSessionClock();

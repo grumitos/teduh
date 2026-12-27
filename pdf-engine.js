@@ -274,6 +274,16 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
     const rightRatio = fills[Math.floor(fills.length * 0.78)] || 0.86;
     const repMin = Math.max(3, Math.floor(total * 0.24));
 
+    const normStr = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const CONNECTOR_END_RE = /(?:\b(?:de|del|la|el|los|las|y|e|o|a|en|con|por|para|of|the|and|in|on|to|for|with|dan|di|yang|dari)|[:,;—–\-])$/i;
+    const NON_NAME_START_RE = /^(?:de|del|la|el|los|las|un|una|the|of|and|in|on|to|for|with|a|an|dan|di|yang|dari|cap[ií]tulo|chapter|pr[oó]logo|prologue|ep[ií]logo|epilogue|parte|part|libro|book|novela|novel|edici[oó]n|edition|volumen|volume)\b/i;
+    const isPersonNameLine = s => {
+      if (NON_NAME_START_RE.test(s)) return false;
+      const words = s.trim().split(/\s+/);
+      if (words.length < 2 || words.length > 3) return false;
+      return words.every(w => /^[A-ZÁÉÍÓÚÑ][a-zà-ÿ'-]{1,}$/.test(w) || /^[A-ZÁÉÍÓÚÑ]\.$/.test(w));
+    };
+
     // Infer real title & author from large display text on Page 1 when PDF metadata is missing/junk
     const p1Display = (allPages[0] || []).filter((l, idx, arr) => {
       if (idx === 0 && l.y < l.pageH * 0.13 && (topRep.get(l.plain.replace(/\d+/g, "#")) || 0) >= repMin) return false;
@@ -286,7 +296,17 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
       skipP1Set.add(p1Display[0]);
       for (let i = 1; i < p1Display.length; i++) {
         const prev = titleLines[titleLines.length - 1], cur = p1Display[i];
-        if (Math.abs(cur.fs - titleLines[0].fs) <= 1.2 && (cur.y - prev.y) < cur.fs * 2.2 && (titleLines.map(x => x.plain).join(" ").length + cur.plain.length) <= 140) {
+        const joinedSoFar = titleLines.map(x => x.plain).join(" ");
+        const matchesKnownAuthor = (metaAuthor && normStr(cur.plain) === normStr(metaAuthor)) ||
+          (fnMeta.author && normStr(cur.plain) === normStr(fnMeta.author));
+        const looksLikeSeparateAuthor = !CONNECTOR_END_RE.test(prev.plain) &&
+          isPersonNameLine(cur.plain) &&
+          i === p1Display.length - 1 &&
+          prev.plain.length <= 28;
+        if (!matchesKnownAuthor && !looksLikeSeparateAuthor &&
+            Math.abs(cur.fs - titleLines[0].fs) <= 1.2 &&
+            (cur.y - prev.y) < cur.fs * 2.2 &&
+            (joinedSoFar.length + cur.plain.length) <= 140) {
           titleLines.push(cur);
           skipP1Set.add(cur);
         } else break;
@@ -302,7 +322,6 @@ export async function parsePdfFile(arrayBuffer, fileName, onProgress) {
 
     const blocks = [{ type: "cover", id: "sec-cover", title, author, img: cover, page: 1 }];
     const autoToc = [{ id: "sec-cover", title, page: 1 }];
-    const normStr = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
     const normTitle = normStr(title);
     let openP = null, lastHeadingY = -1, lastHeadingFs = 0;
     const flushP = () => { if (openP) { blocks.push({ type: "p", html: openP.html, page: openP.page, cls: openP.cls }); openP = null; } };
